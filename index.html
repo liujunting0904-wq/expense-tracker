@@ -16,6 +16,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <script src="./pdfjs/pdf.js"></script>
   <title>报销记</title>
   <style>
     :root {
@@ -890,45 +891,146 @@
       });
     }
 
-    function tryRenderPdfPreview(pdfDataUrl) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        const timer = setTimeout(() => resolve(''), 900);
-        img.onload = () => {
-          clearTimeout(timer);
-          const w = img.naturalWidth || img.width;
-          const h = img.naturalHeight || img.height;
-          if (!w || !h) return resolve('');
-          try {
-            const scale = Math.min(1280 / Math.max(w, h), 2);
-            const cw = Math.round(w * scale);
-            const ch = Math.round(h * scale);
-            const canvas = document.createElement('canvas');
-            canvas.width = cw; canvas.height = ch;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, cw, ch);
-            ctx.drawImage(img, 0, 0, cw, ch);
-            resolve(canvas.toDataURL('image/jpeg', 0.85));
-          } catch (_) { resolve(''); }
-        };
-        img.onerror = () => { clearTimeout(timer); resolve(''); };
-        img.src = pdfDataUrl;
-      });
+    // --- 离线 PDF.js 引擎初始化与中国电子发票深度识别 ---
+    let pdfWorkerReady = false;
+    function ensurePdfJsWorker() {
+      if (!window.pdfjsLib || pdfWorkerReady) return Promise.resolve();
+      if (location.protocol === 'file:') {
+        return new Promise((resolve) => {
+          const s = document.createElement('script');
+          s.src = './pdfjs/pdf.worker.js';
+          s.onload = () => { pdfWorkerReady = true; resolve(); };
+          s.onerror = () => { pdfWorkerReady = true; resolve(); };
+          document.head.appendChild(s);
+        });
+      }
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = './pdfjs/pdf.worker.js';
+      pdfWorkerReady = true;
+      return Promise.resolve();
     }
-    function guessInvoiceMetaFromFilename(filename) {
-      const base = String(filename || '').replace(/\.[a-z0-9]+$/i, '');
-      const res = { amount: null, date: null, note: '' };
-      const dateMatch = base.match(/(20\d{2})[-年/.](0?[1-9]|1[0-2])[-月/.](0?[1-9]|[12]\d|3[01])/);
-      if (dateMatch) {
-        res.date = `${dateMatch[1]}-${pad2(dateMatch[2])}-${pad2(dateMatch[3])}`;
+
+    function parseChineseRMB(cn) {
+      if (!cn) return null;
+      const map = { '零':0,'〇':0,'壹':1,'一':1,'贰':2,'二':2,'两':2,'叁':3,'参':3,'三':3,'肆':4,'四':4,'伍':5,'五':5,'陆':6,'六':6,'柒':7,'七':7,'捌':8,'八':8,'玖':9,'九':9 };
+      const secUnit = { '万': 10000, '亿': 100000000 };
+      const smallUnit = { '拾': 10, '十': 10, '佰': 100, '百': 100, '仟': 1000, '千': 1000 };
+      const s = cn.replace(/\s+/g, '');
+      const yuanIdx = s.search(/[圆元]/);
+      if (yuanIdx < 0) return null;
+
+      const intPart = s.slice(0, yuanIdx);
+      const decPart = s.slice(yuanIdx + 1);
+
+      let totalInt = 0, section = 0, num = 0;
+      for (const ch of intPart) {
+        if (ch in map) {
+          num = map[ch];
+        } else if (ch in smallUnit) {
+          section += (num || 1) * smallUnit[ch];
+          num = 0;
+        } else if (ch in secUnit) {
+          section = (section + num) * secUnit[ch];
+          totalInt += section;
+          section = 0;
+          num = 0;
+        }
       }
-      const amtMatch = base.match(/(?:[¥￥]|金额|合计|[_-\s])(\d{1,6}(?:\.\d{1,2}))(?:元|$|[_-\s])/)
-        || base.match(/(\d{1,5}\.\d{2})(?:元)?/);
-      if (amtMatch && Number(amtMatch[1]) > 0) {
-        res.amount = Number(amtMatch[1]);
+      totalInt += section + num;
+
+      let jiao = 0, fen = 0, pendingDigit = null;
+      for (const ch of decPart) {
+        if (ch in map) pendingDigit = map[ch];
+        else if (ch === '角' && pendingDigit !== null) { jiao = pendingDigit; pendingDigit = null; }
+        else if (ch === '分' && pendingDigit !== null) { fen = pendingDigit; pendingDigit = null; }
       }
-      return res;
+      const res = Math.round((totalInt + jiao * 0.1 + fen * 0.01) * 100) / 100;
+      return res > 0 ? res : null;
+    }
+
+    function extractInvoiceFieldsFromLines(lines, fullText, filename) {
+      const result = { amount: null, date: null, category: null, note: '', isOfficialInvoice: false };
+      const normLines = lines.map((l) => l
+        .replace(/￥/g, '¥')
+        .replace(/（/g, '(').replace(/）/g, ')')
+        .replace(/：/g, ':')
+        .replace(/([\u4e00-\u9fa5])\s+(?=[\u4e00-\u9fa5])/g, '$1')
+        .replace(/(\d),(\d{3})/g, '$1$2')
+      );
+      const normAll = normLines.join('\n');
+
+      if (/发票|价税合计|税额|税务局|铁路电子客票|航空运输/.test(normAll)) {
+        result.isOfficialInvoice = true;
+      }
+
+      // 1. 提取开票日期 / 乘车日期
+      const dm = normAll.match(/(?:开票日期|乘车日期|行程日期|日期)[:\s]*(20\d{2})\s*[年\-/.]\s*(1[0-2]|0?[1-9])\s*[月\-/.]\s*(3[01]|[12]\d|0?[1-9])(?!\d)\s*日?/)
+        || normAll.match(/(20\d{2})\s*年\s*(1[0-2]|0?[1-9])\s*月\s*(3[01]|[12]\d|0?[1-9])(?!\d)\s*日/);
+      if (dm) result.date = `${dm[1]}-${pad2(dm[2])}-${pad2(dm[3])}`;
+
+      // 2. 五重优先级提取发票含税总金额
+      // 引擎 A: 同行「(小写)」或「价税合计」后的金额
+      for (const line of normLines) {
+        if (/小写|价税合计/.test(line)) {
+          const m1 = line.match(/小写\)?[^\d¥]*¥?\s*(\d+\.\d{1,2})/)
+            || line.match(/¥\s*(\d+\.\d{1,2})(?!.*\d+\.\d{2})/);
+          if (m1 && Number(m1[1]) > 0) { result.amount = Number(m1[1]); break; }
+        }
+      }
+
+      // 引擎 B: 汉字金融大写金额反向精确解析（全票唯一，100% 对应价税合计，支持个位数如捌圆伍角整）
+      const cnMatch = normAll.match(/([零〇壹贰叁参肆伍陆柒捌玖拾佰仟万亿]{1,}[圆元][零〇壹贰叁参肆伍陆柒捌玖角分整正]+)/);
+      if (cnMatch) {
+        const cnVal = parseChineseRMB(cnMatch[1]);
+        if (cnVal && (!result.amount || Math.abs(result.amount - cnVal) > 0.01)) {
+          result.amount = cnVal;
+        }
+      }
+
+      // 引擎 C: 12306 铁路电子客票 / 机票行程单 / 网约车行程单
+      if (!result.amount) {
+        if (/铁路电子客票|限乘当日当次车|[一二]等座|无座/.test(normAll)) {
+          const rm = normAll.match(/¥\s*(\d+(?:\.\d{1,2}))\s*元?/) || normAll.match(/票价[:\s]*¥?\s*(\d+(?:\.\d{1,2}))/);
+          if (rm) result.amount = Number(rm[1]);
+        } else if (/行程单|笔行程|网约车|出行/.test(normAll)) {
+          const tm = normAll.match(/合计[^\d]*(\d+\.\d{1,2})\s*元?/) || normAll.match(/(\d+\.\d{2})\s*元/);
+          if (tm) result.amount = Number(tm[1]);
+        }
+      }
+
+      // 引擎 D: 全票所有显式带 ¥ 符号的两位小数金额中的最大值（价税合计 = 不含税 + 税额 >= 单项）
+      if (!result.amount) {
+        const yenMatches = [...normAll.matchAll(/¥\s*(\d+(?:\.\d{1,2}))/g)]
+          .map((m) => Number(m[1]))
+          .filter((v) => v > 0 && v < 10000000);
+        if (yenMatches.length) result.amount = Math.max(...yenMatches);
+      }
+
+      // 3. 智能识别税收分类编码 *类别*项目名称 并匹配费用分类与备注
+      const itemMatch = normAll.match(/\*([^*,\s]{2,16})\*([^\s¥\d]{1,22})/);
+      const itemTag = itemMatch ? `${itemMatch[1]}-${itemMatch[2]}` : '';
+      const probe = itemTag + ' ' + normAll.slice(0, 600);
+      if (/运输|客运|交通|打车|出行|铁路电子客票|航空|通行费|停车|加油|汽油/.test(probe)) result.category = '交通打车';
+      else if (/餐饮|餐费|饮食|食品|咖啡|茶饮/.test(probe)) result.category = '餐饮招待';
+      else if (/住宿|酒店|宾馆|客房/.test(probe)) result.category = '差旅住宿';
+      else if (/通信|电信|移动|联通|宽带|快递|收派|物流/.test(probe)) result.category = '通讯快递';
+      else if (/办公|文具|耗材|软件|技术服务|电脑|数码|图书|日用/.test(probe)) result.category = '办公采购';
+
+      if (itemMatch) result.note = `${itemMatch[1]}·${itemMatch[2]}`;
+      else if (/铁路电子客票/.test(normAll)) result.note = '高铁/火车票';
+
+      // 引擎 E: 文件名兜底
+      if (!result.amount || !result.date) {
+        const base = String(filename || '').replace(/\.[a-z0-9]+$/i, '');
+        if (!result.date) {
+          const fdm = base.match(/(20\d{2})[-年/.](0?[1-9]|1[0-2])[-月/.](0?[1-9]|[12]\d|3[01])/);
+          if (fdm) result.date = `${fdm[1]}-${pad2(fdm[2])}-${pad2(fdm[3])}`;
+        }
+        if (!result.amount) {
+          const fam = base.match(/(?:[¥￥]|金额|合计|[_-\s])(\d{1,6}\.\d{1,2})(?:元|$|[_-\s])/) || base.match(/(\d{1,5}\.\d{2})/);
+          if (fam && Number(fam[1]) > 0) result.amount = Number(fam[1]);
+        }
+      }
+      return result;
     }
 
     const prefs = loadPrefs();
@@ -1204,17 +1306,109 @@
       if (e.target === $('viewerModal')) $('viewerModal').classList.remove('open');
     });
 
-    // --- 发票 PDF / 照片选择与离线导入 ---
+    async function parsePdfInvoiceOffline(file, dataUrl) {
+      const fallback = extractInvoiceFieldsFromLines([], '', file.name);
+      if (!window.pdfjsLib) return { previewUrl: '', meta: fallback };
+
+      try {
+        await ensurePdfJsWorker();
+        const buf = await file.arrayBuffer();
+        const loadingTask = window.pdfjsLib.getDocument({
+          data: new Uint8Array(buf),
+          cMapUrl: './pdfjs/cmaps/',
+          cMapPacked: true,
+          standardFontDataUrl: './pdfjs/'
+        });
+        const pdf = await loadingTask.promise;
+        const allLines = [];
+        let previewUrl = '';
+        let qrCanvas = null;
+
+        const pageCount = Math.min(pdf.numPages || 1, 3);
+        for (let p = 1; p <= pageCount; p++) {
+          const page = await pdf.getPage(p);
+          const tc = await page.getTextContent();
+          // 按页面 Y 坐标从上到下聚类为自然行，同一行内按 X 从左到右排序
+          const rows = [];
+          for (const item of (tc.items || [])) {
+            const str = String(item.str || '');
+            if (!str.trim()) continue;
+            const tr = item.transform || [1, 0, 0, 1, 0, 0];
+            const x = tr[4] || 0;
+            const y = tr[5] || 0;
+            const w = item.width || (str.length * 6);
+            let bucket = rows.find((r) => Math.abs(r.y - y) <= 5.5);
+            if (!bucket) { bucket = { y, items: [] }; rows.push(bucket); }
+            bucket.items.push({ x, w, str });
+          }
+          rows.sort((a, b) => b.y - a.y);
+          for (const r of rows) {
+            r.items.sort((a, b) => a.x - b.x);
+            let lineStr = '';
+            let prevEnd = null;
+            for (const it of r.items) {
+              if (prevEnd !== null && (it.x - prevEnd) > 6) lineStr += ' ';
+              lineStr += it.str;
+              prevEnd = it.x + (it.w || 0);
+            }
+            allLines.push(lineStr);
+          }
+
+          if (p === 1) {
+            try {
+              const vp1 = page.getViewport({ scale: 1 });
+              const scale = Math.min(1320 / Math.max(vp1.width, vp1.height, 1), 2.2);
+              const vp = page.getViewport({ scale });
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.round(vp.width);
+              canvas.height = Math.round(vp.height);
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              await page.render({ canvasContext: ctx, viewport: vp }).promise;
+              previewUrl = canvas.toDataURL('image/jpeg', 0.84);
+              qrCanvas = canvas;
+            } catch (_) {}
+          }
+        }
+
+        const meta = extractInvoiceFieldsFromLines(allLines, allLines.join('\n'), file.name);
+
+        // 若特殊发票文字全转曲（无文本层），尝试用浏览器原生 BarcodeDetector 扫描票面左上角税务二维码
+        if ((!meta.amount || !meta.date) && qrCanvas && 'BarcodeDetector' in window) {
+          try {
+            const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+            const codes = await detector.detect(qrCanvas);
+            for (const c of (codes || [])) {
+              const parts = String(c.rawValue || '').split(',');
+              // 国税发票二维码规范: 01,发票种类,发票代码,发票号码,金额,YYYYMMDD,...
+              if (parts.length >= 6 && parts[0] === '01') {
+                if (!meta.amount && Number(parts[4]) > 0) meta.amount = Number(parts[4]);
+                if (!meta.date && /^20\d{6}$/.test(parts[5])) {
+                  meta.date = `${parts[5].slice(0, 4)}-${parts[5].slice(4, 6)}-${parts[5].slice(6, 8)}`;
+                }
+              }
+            }
+          } catch (_) {}
+        }
+
+        return { previewUrl, meta };
+      } catch (_) {
+        return { previewUrl: '', meta: fallback };
+      }
+    }
+
+    // --- 发票 PDF / 照片选择与离线自动识别导入 ---
     $('attachInput').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       e.target.value = '';
       if (!files.length) return;
 
+      const hasPdf = files.some((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+      if (hasPdf) showToast('正在离线识别发票信息…');
+
+      const parsedItems = [];
       for (const file of files) {
-        if (draftAttachments.length >= 6) {
-          showToast('单笔最多附加 6 份凭证');
-          break;
-        }
         const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
         if (isPdf) {
           if (file.size > 15 * 1024 * 1024) {
@@ -1222,27 +1416,99 @@
             continue;
           }
           const dataUrl = await readFileAsDataURL(file);
-          const previewUrl = await tryRenderPdfPreview(dataUrl);
-          draftAttachments.push({ name: file.name, type: 'pdf', dataUrl, previewUrl });
-
-          const guessed = guessInvoiceMetaFromFilename(file.name);
-          if (!amountInput.value && guessed.amount) {
-            amountInput.value = guessed.amount;
-            refreshSaveBtnText();
-          }
-          if (guessed.date) {
-            dateInput.value = guessed.date;
-            syncDatePills();
-          }
+          const { previewUrl, meta } = await parsePdfInvoiceOffline(file, dataUrl);
+          parsedItems.push({ att: { name: file.name, type: 'pdf', dataUrl, previewUrl }, meta });
         } else if (file.type.startsWith('image/')) {
           const compressed = await compressImageFile(file);
           if (compressed) {
-            draftAttachments.push({ name: file.name || '发票照片.jpg', type: 'image', dataUrl: compressed, previewUrl: compressed });
+            const meta = extractInvoiceFieldsFromLines([], '', file.name);
+            parsedItems.push({
+              att: { name: file.name || '发票照片.jpg', type: 'image', dataUrl: compressed, previewUrl: compressed },
+              meta
+            });
           }
         }
       }
+
+      if (!parsedItems.length) return;
+
+      // 多张独立发票一键批量建账支持
+      const validPdfWithAmt = parsedItems.filter((it) => it.att.type === 'pdf' && it.meta && it.meta.amount > 0);
+      if (!editingId && !draftAttachments.length && validPdfWithAmt.length >= 2) {
+        const sumBatch = validPdfWithAmt.reduce((s, it) => s + it.meta.amount, 0);
+        const doBatch = window.confirm(
+          `已自动识别出 ${validPdfWithAmt.length} 张 PDF 发票（合计 ¥${fmtMoney(sumBatch)}）。\n\n` +
+          `• 点「确定」：直接批量生成 ${validPdfWithAmt.length} 笔独立报销记录\n` +
+          `• 点「取消」：合并作为当前同一笔报销的多个附件`
+        );
+        if (doBatch) {
+          const curProj = projectSelect.value || projects[0];
+          const curCat = categorySelect.value || categories[0];
+          const todayStr = getOffsetDateStr(0);
+          for (const it of parsedItems) {
+            const m = it.meta || {};
+            if (!(m.amount > 0)) continue;
+            const cat = (m.category && categories.includes(m.category)) ? m.category : curCat;
+            records.push({
+              id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+              date: m.date || todayStr,
+              amount: Math.round(m.amount * 100) / 100,
+              category: cat,
+              project: curProj,
+              status: 'pending',
+              note: m.note || '',
+              attachments: [it.att],
+              createdAt: Date.now()
+            });
+          }
+          await saveRecords(records);
+          renderAll();
+          showToast(`已批量生成 ${validPdfWithAmt.length} 笔报销（¥${fmtMoney(sumBatch)}）`);
+          return;
+        }
+      }
+
+      // 单笔报销模式：添加附件并智能回填识别到的发票金额、日期、分类与备注
+      let bestMeta = null;
+      for (const it of parsedItems) {
+        if (draftAttachments.length < 6) draftAttachments.push(it.att);
+        if (it.meta && it.meta.amount > 0) {
+          if (!bestMeta || (it.meta.isOfficialInvoice && !bestMeta.isOfficialInvoice)) {
+            bestMeta = it.meta;
+          }
+        } else if (!bestMeta && it.meta && (it.meta.date || it.meta.category)) {
+          bestMeta = it.meta;
+        }
+      }
+
       renderDraftAttachments();
-      showToast(`已导入 ${files.length} 份凭证`);
+
+      if (bestMeta) {
+        if (bestMeta.amount > 0) {
+          amountInput.value = Math.round(bestMeta.amount * 100) / 100;
+          refreshSaveBtnText();
+        }
+        if (bestMeta.date) {
+          dateInput.value = bestMeta.date;
+          syncDatePills();
+          const [y, m] = bestMeta.date.split('-').map(Number);
+          if (y && m && !showAllUnpaidMode) { viewYear = y; viewMonth = m; renderAll(); }
+        }
+        if (bestMeta.category && categories.includes(bestMeta.category)) {
+          categorySelect.value = bestMeta.category;
+        }
+        if (bestMeta.note && !noteInput.value.trim()) {
+          noteInput.value = bestMeta.note;
+        }
+      }
+
+      if (bestMeta && bestMeta.amount > 0) {
+        showToast(`已自动识别发票金额：¥${fmtMoney(bestMeta.amount)}`);
+      } else if (hasPdf) {
+        showToast('已导入发票（未检测到标准文本层，请手填金额）');
+      } else {
+        showToast(`已添加 ${parsedItems.length} 张图片凭证`);
+      }
     });
 
     attachPreviewList.addEventListener('click', (e) => {
