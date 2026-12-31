@@ -1,27 +1,16 @@
-const CACHE_NAME = 'expense-tracker-v3';
-const ASSETS = [
+const CACHE_NAME = 'expense-tracker-v4';
+const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './apple-touch-icon.png',
   './icon-192.png',
-  './icon-512.png',
-  './pdfjs/pdf.js',
-  './pdfjs/pdf.worker.js',
-  './pdfjs/cmaps/Identity-H.bcmap',
-  './pdfjs/cmaps/Identity-V.bcmap',
-  './pdfjs/cmaps/Adobe-GB1-UCS2.bcmap',
-  './pdfjs/cmaps/Adobe-GB1-0.bcmap',
-  './pdfjs/cmaps/UniGB-UCS2-H.bcmap',
-  './pdfjs/cmaps/UniGB-UTF16-H.bcmap',
-  './pdfjs/cmaps/GBK-EUC-H.bcmap',
-  './pdfjs/cmaps/GBK2K-H.bcmap',
-  './ocr/jsQR.js'
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
   );
   self.skipWaiting();
 });
@@ -39,9 +28,12 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  const isStaticLib = /\/(pdfjs|ocr)\//.test(event.request.url);
+
+  const url = event.request.url;
+  const isStaticLib = /\/(pdfjs|ocr)\//.test(url);
+
   if (isStaticLib) {
-    // 静态解析引擎库走缓存优先，秒加载且零流量
+    // PDF.js / CMap / 字体 / 离线 OCR 引擎按需加载，首次使用后永久缓存秒开
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;
@@ -57,38 +49,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // 主界面与核心壳采用 Stale-While-Revalidate：本地缓存 0 毫秒瞬开，同时后台静默刷新缓存
   event.respondWith(
-    new Promise((resolve) => {
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (settled) return;
-        caches.match(event.request).then((cached) => {
-          if (cached && !settled) {
-            settled = true;
-            resolve(cached);
-          }
-        });
-      }, 1500);
-
-      fetch(event.request, { cache: 'no-cache' })
+    caches.match(event.request).then((cached) => {
+      const networkFetch = fetch(event.request, { cache: 'no-cache' })
         .then((res) => {
-          clearTimeout(timer);
           if (res && res.status === 200) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
           }
-          if (!settled) {
-            settled = true;
-            resolve(res);
-          }
+          return res;
         })
-        .catch(() => {
-          clearTimeout(timer);
-          if (!settled) {
-            settled = true;
-            caches.match(event.request).then((cached) => resolve(cached));
-          }
-        });
+        .catch(() => cached);
+
+      return cached || networkFetch;
     })
   );
 });

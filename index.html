@@ -16,8 +16,6 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <script src="./pdfjs/pdf.js"></script>
-  <script src="./ocr/jsQR.js"></script>
   <title>报销记</title>
   <style>
     :root {
@@ -507,43 +505,45 @@
     .exp-sum-label { background: #DCE4F2 !important; color: #274B8E !important; font-weight: 700; text-align: center; padding: 8px 6px; border: 1px solid #BFBFBF; white-space: nowrap; }
     .exp-sum-val { font-weight: 700; color: #164A84; padding: 8px 8px; border: 1px solid #BFBFBF; font-size: 13.5px; }
     .exp-sign-row { display: flex; justify-content: space-between; margin-top: 16px; font-size: 12px; color: #333333; padding: 0 4px; break-inside: avoid; page-break-inside: avoid; }
+    .file-input-sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      pointer-events: none;
+    }
     .exp-att-section { margin-top: 20px; border-top: 1.5px dashed #BFBFBF; padding-top: 14px; }
-    .exp-att-section.break-before { border-top: none; padding-top: 4px; }
-    .exp-att-heading { font-size: 15px; font-weight: 700; color: #274B8E; margin: 0 0 10px; text-align: center; break-after: avoid; page-break-after: avoid; }
-    .exp-att-grid { display: block; width: 100%; }
-    .exp-att-wrap { display: block; width: 100%; margin: 0 0 12px 0; }
-    .exp-att-wrap:last-child { margin-bottom: 0; }
+    .exp-att-section.no-top-border { border-top: none; padding-top: 4px; margin-top: 4px; }
+    .exp-att-heading { font-size: 15px; font-weight: 700; color: #274B8E; margin: 0 0 10px; text-align: center; }
+    .exp-att-grid { display: block; }
+    .exp-page-break { display: none; }
     .exp-att-card {
-      display: inline-block;
-      width: 100%;
-      vertical-align: top;
+      display: block;
       border: 1px solid #D1D5DB;
       border-radius: 6px;
       padding: 9px 10px;
+      margin-bottom: 12px;
       background: #FFFFFF;
       text-align: center;
       break-inside: avoid;
       page-break-inside: avoid;
-      -webkit-column-break-inside: avoid;
     }
-    .exp-att-cap { font-size: 11.5px; font-weight: 600; color: #274B8E; margin-bottom: 7px; text-align: left; break-after: avoid; page-break-after: avoid; }
+    .exp-att-card:last-child { margin-bottom: 0; }
+    .exp-att-cap { font-size: 11.5px; font-weight: 600; color: #274B8E; margin-bottom: 7px; text-align: left; }
     .exp-att-card img { display: block; margin: 0 auto; max-width: 100%; max-height: 390px; width: auto; height: auto; object-fit: contain; }
 
     @media print {
-      @page { size: A4 portrait; margin: 10mm; }
+      @page { size: A4 portrait; margin: 11mm; }
       html, html.vp-clamped, html.vp-zoomed,
       body, html.vp-clamped body, html.vp-zoomed body {
         width: auto !important;
         max-width: none !important;
         zoom: 1 !important;
         overflow: visible !important;
-        overflow-x: visible !important;
-        overflow-y: visible !important;
-        height: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #FFFFFF !important;
       }
+      body { background: #FFFFFF !important; padding: 0 !important; margin: 0 !important; }
       .app, .sheet-mask, .viewer-mask, .toast, .pdf-topbar, .pdf-hint, .pdf-controls { display: none !important; }
       .pdf-modal, html.vp-clamped .pdf-modal {
         position: static !important;
@@ -551,54 +551,29 @@
         width: auto !important;
         right: auto !important;
         background: #FFFFFF !important;
-        height: auto !important;
-        overflow: visible !important;
       }
-      .pdf-scroll { display: block !important; overflow: visible !important; padding: 0 !important; height: auto !important; }
-      .pdf-paper { display: block !important; max-width: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }
-      .exp-table tr, .exp-sign-row { break-inside: avoid !important; page-break-inside: avoid !important; }
-      .exp-att-section { display: block !important; }
-      .exp-att-section.break-before {
-        break-before: page !important;
-        page-break-before: always !important;
-        margin-top: 0 !important;
-        padding-top: 0 !important;
-        border-top: none !important;
-      }
-      .exp-att-heading { break-after: avoid !important; page-break-after: avoid !important; margin-bottom: 4mm !important; }
-      .exp-att-grid { display: block !important; width: 100% !important; }
-      .exp-att-wrap {
+      .pdf-scroll { overflow: visible !important; padding: 0 !important; }
+      .pdf-paper { max-width: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }
+      .exp-page-break {
         display: block !important;
-        width: 100% !important;
-        margin: 0 0 6mm 0 !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-      }
-      .exp-att-wrap.att-page-break {
+        height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
         break-before: page !important;
         page-break-before: always !important;
-        padding-top: 1mm !important;
       }
       .exp-att-card {
-        display: inline-block !important;
-        width: 100% !important;
-        vertical-align: top !important;
+        display: block !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
-        -webkit-column-break-inside: avoid !important;
-        overflow: visible !important;
-        margin: 0 !important;
+        margin: 0 0 6mm 0 !important;
         padding: 6px 9px !important;
       }
       .exp-att-card img {
-        display: block !important;
-        margin: 0 auto !important;
         max-width: 100% !important;
-        max-height: 94mm !important;
-        width: auto !important;
-        height: auto !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
+        max-height: 92mm !important;
+        object-fit: contain !important;
       }
       .exp-th, .exp-meta, .exp-sum-label { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     }
@@ -648,13 +623,13 @@
         <div class="cell">
           <span class="cell-label">发票 / 凭证</span>
           <div class="cell-right" style="gap:6px;flex-wrap:wrap">
-            <label class="pill-link" style="cursor:pointer">
+            <label class="pill-link" style="cursor:pointer;position:relative">
               <span>+ PDF 发票</span>
-              <input type="file" id="attachPdfInput" accept="application/pdf,.pdf,application/octet-stream" multiple class="hidden" />
+              <input type="file" id="attachPdfInput" accept="application/pdf,.pdf" multiple class="file-input-sr" />
             </label>
-            <label class="pill-link" style="cursor:pointer">
+            <label class="pill-link" style="cursor:pointer;position:relative">
               <span>+ 照片 / 拍照</span>
-              <input type="file" id="attachImgInput" accept="image/*" multiple class="hidden" />
+              <input type="file" id="attachImgInput" accept="image/*" multiple class="file-input-sr" />
             </label>
           </div>
         </div>
@@ -1021,8 +996,11 @@
       });
     }
 
-    // --- 离线 PDF.js 引擎初始化与中国电子发票 / 照片全场景深度识别 ---
+    // --- 离线 PDF.js / jsQR 按需异步加载与中国电子发票 / 照片全场景深度识别 ---
+    let pdfJsScriptPromise = null;
     let pdfWorkerReady = false;
+    let jsQrScriptPromise = null;
+
     function ensurePdfJsWorker() {
       if (!window.pdfjsLib || pdfWorkerReady) return Promise.resolve();
       if (location.protocol === 'file:') {
@@ -1037,6 +1015,36 @@
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./pdfjs/pdf.worker.js', location.href).href;
       pdfWorkerReady = true;
       return Promise.resolve();
+    }
+
+    function ensurePdfJs() {
+      if (window.pdfjsLib) return ensurePdfJsWorker();
+      if (!pdfJsScriptPromise) {
+        pdfJsScriptPromise = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = new URL('./pdfjs/pdf.js', location.href).href;
+          s.async = true;
+          s.onload = () => window.pdfjsLib ? resolve() : reject(new Error('no pdfjsLib'));
+          s.onerror = () => { pdfJsScriptPromise = null; reject(new Error('pdfjs load fail')); };
+          document.head.appendChild(s);
+        });
+      }
+      return pdfJsScriptPromise.then(() => ensurePdfJsWorker());
+    }
+
+    function ensureJsQr() {
+      if (typeof window.jsQR === 'function') return Promise.resolve(window.jsQR);
+      if (!jsQrScriptPromise) {
+        jsQrScriptPromise = new Promise((resolve) => {
+          const s = document.createElement('script');
+          s.src = new URL('./ocr/jsQR.js', location.href).href;
+          s.async = true;
+          s.onload = () => resolve(window.jsQR || null);
+          s.onerror = () => { jsQrScriptPromise = null; resolve(null); };
+          document.head.appendChild(s);
+        });
+      }
+      return jsQrScriptPromise;
     }
 
     function parseChineseRMB(cn) {
@@ -1523,15 +1531,82 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    function parseDataUrlBytes(dataUrl, fallbackMime) {
+      const parts = String(dataUrl || '').split(',');
+      const mime = ((parts[0] || '').match(/:(.*?);/) || [])[1] || fallbackMime || 'application/octet-stream';
+      const bin = atob(parts[1] || '');
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return { arr, mime };
+    }
+
     function dataUrlToBlobUrl(dataUrl) {
       try {
-        const parts = dataUrl.split(',');
-        const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'application/octet-stream';
-        const bin = atob(parts[1]);
-        const arr = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        const { arr, mime } = parseDataUrlBytes(dataUrl);
         return URL.createObjectURL(new Blob([arr], { type: mime }));
       } catch (_) { return dataUrl; }
+    }
+
+    async function shareOrSaveSingleFile(dataUrl, filename, isPdf) {
+      try {
+        const fallbackMime = isPdf ? 'application/pdf' : 'image/jpeg';
+        const { arr, mime } = parseDataUrlBytes(dataUrl, fallbackMime);
+        const safeName = filename || (isPdf ? '电子发票.pdf' : '凭证.jpg');
+
+        // 手机端优先调用系统原生分享面板（存储到文件 / 发微信 / 其他应用打开），留在当前页零白屏
+        if (navigator.share && navigator.canShare && typeof File === 'function') {
+          const fileObj = new File([arr], safeName, { type: mime });
+          if (navigator.canShare({ files: [fileObj] })) {
+            await navigator.share({ files: [fileObj], title: safeName });
+            return;
+          }
+        }
+
+        // 桌面端或不支持文件分享的浏览器：新标签页打开/下载并延长 Blob 存活期防止白屏
+        const blobUrl = URL.createObjectURL(new Blob([arr], { type: mime }));
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = safeName;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        showToast('导出失败，请重试');
+      }
+    }
+
+    async function renderPdfPreviewOnDemand(dataUrl) {
+      try {
+        await ensurePdfJs();
+        const { arr } = parseDataUrlBytes(dataUrl, 'application/pdf');
+        const cMapBase = new URL('./pdfjs/cmaps/', location.href).href;
+        const fontBase = new URL('./pdfjs/standard_fonts/', location.href).href;
+        const pdf = await window.pdfjsLib.getDocument({
+          data: arr,
+          cMapUrl: cMapBase,
+          cMapPacked: true,
+          standardFontDataUrl: fontBase,
+          useSystemFonts: true
+        }).promise;
+        const page = await pdf.getPage(1);
+        const vp1 = page.getViewport({ scale: 1 });
+        const scale = Math.min(1280 / Math.max(vp1.width, vp1.height, 1), 2.2);
+        const vp = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(vp.width));
+        canvas.height = Math.max(1, Math.round(vp.height));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        return canvas.toDataURL('image/jpeg', 0.84);
+      } catch (_) {
+        return '';
+      }
     }
 
     function openAttachmentsViewer(atts, title) {
@@ -1541,30 +1616,40 @@
         const isPdf = att.type === 'pdf';
         const previewHtml = att.previewUrl
           ? `<img src="${att.previewUrl}" alt="${escapeHtml(att.name)}" />`
-          : (!isPdf && att.dataUrl ? `<img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" />` : `<div style="padding:18px;color:var(--sub);font-size:13px">PDF 电子发票原件：${escapeHtml(att.name)}</div>`);
+          : (!isPdf && att.dataUrl
+              ? `<img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" />`
+              : `<div id="pdfLazyBox_${idx}" style="padding:20px;color:var(--sub);font-size:13px">正在渲染 PDF 发票票面…</div>`);
         return `
           <div class="viewer-item">
             ${previewHtml}
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12.5px">
-              <span style="color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%">${escapeHtml(att.name)}</span>
-              <button type="button" class="pill-link" data-dl-idx="${idx}">${isPdf ? '打开 / 下载原发票 PDF' : '保存图片'}</button>
+              <span style="color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58%">${escapeHtml(att.name)}</span>
+              <button type="button" class="pill-link" data-dl-idx="${idx}">${isPdf ? '保存 / 分享原 PDF' : '保存 / 分享图片'}</button>
             </div>
           </div>`;
       }).join('');
+
+      // 若旧记录中的 PDF 尚未缓存预览图，打开弹窗时自动在页内渲染高清票面
+      atts.forEach(async (att, idx) => {
+        if (att && att.type === 'pdf' && !att.previewUrl && att.dataUrl) {
+          const box = document.getElementById(`pdfLazyBox_${idx}`);
+          const url = await renderPdfPreviewOnDemand(att.dataUrl);
+          if (url) {
+            att.previewUrl = url;
+            saveRecords(records).catch(() => {});
+            if (box) box.outerHTML = `<img src="${url}" alt="${escapeHtml(att.name)}" />`;
+          } else if (box) {
+            box.textContent = `PDF 电子发票原件：${att.name}`;
+          }
+        }
+      });
 
       $('viewerContent').onclick = (e) => {
         const btn = e.target.closest('button[data-dl-idx]');
         if (!btn) return;
         const att = atts[Number(btn.dataset.dlIdx)];
         if (!att || !att.dataUrl) return;
-        const blobUrl = dataUrlToBlobUrl(att.dataUrl);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = att.name || (att.type === 'pdf' ? '电子发票.pdf' : '凭证.jpg');
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+        shareOrSaveSingleFile(att.dataUrl, att.name, att.type === 'pdf');
       };
       modal.classList.add('open');
     }
@@ -1606,6 +1691,7 @@
 
     async function scanInvoiceQrFromCanvas(canvas) {
       if (!canvas || !canvas.width || !canvas.height) return null;
+      await ensureJsQr();
       const cw = canvas.width, ch = canvas.height;
 
       // 优先使用全平台离线 jsQR（兼容 iPhone Safari / 小米安卓 / 微信等所有浏览器）
@@ -1755,10 +1841,9 @@
 
     async function parsePdfInvoiceOffline(file) {
       const fallback = extractInvoiceFieldsFromLines([], '', file.name, null, false);
-      if (!window.pdfjsLib) return { previewUrl: '', meta: fallback };
-
       try {
-        await ensurePdfJsWorker();
+        await ensurePdfJs();
+        if (!window.pdfjsLib) return { previewUrl: '', meta: fallback };
         const buf = await file.arrayBuffer();
         const cMapBase = new URL('./pdfjs/cmaps/', location.href).href;
         const fontBase = new URL('./pdfjs/standard_fonts/', location.href).href;
@@ -2263,27 +2348,29 @@
       const forceSectionNewPage = pdfImgMode === 'newpage' || (pdfImgMode === 'inline' && list.length > 5);
       const firstPageCap = forceSectionNewPage ? 0 : 1;
 
-      const attCards = rawAttItems.map((item, i) => {
-        let needBreak = false;
-        if (forceSectionNewPage) {
-          needBreak = i > 0 && (i % 2 === 0);
-        } else {
-          needBreak = i >= firstPageCap && ((i - firstPageCap) % 2 === 0);
+      const attParts = [];
+      rawAttItems.forEach((item, i) => {
+        const needBreak = forceSectionNewPage
+          ? (i > 0 && (i % 2 === 0))
+          : (i >= firstPageCap && ((i - firstPageCap) % 2 === 0));
+        if (needBreak) {
+          attParts.push('<div class="exp-page-break"></div>');
         }
-        const wrapCls = needBreak ? 'exp-att-wrap att-page-break' : 'exp-att-wrap';
-        const innerHtml = item.imgSrc
-          ? `<div class="exp-att-card"><div class="exp-att-cap">${escapeHtml(item.label)}</div><img src="${item.imgSrc}" alt="" /></div>`
-          : `<div class="exp-att-card"><div class="exp-att-cap">${escapeHtml(item.label)}</div><div style="padding:12px;font-size:12px;color:#555">电子发票 PDF 原件：${escapeHtml(item.name)}（可通过「批量导出当月发票原件」随表提交）</div></div>`;
-        return `<div class="${wrapCls}">${innerHtml}</div>`;
+        if (item.imgSrc) {
+          attParts.push(`<div class="exp-att-card"><div class="exp-att-cap">${escapeHtml(item.label)}</div><img src="${item.imgSrc}" alt="" /></div>`);
+        } else {
+          attParts.push(`<div class="exp-att-card"><div class="exp-att-cap">${escapeHtml(item.label)}</div><div style="padding:12px;font-size:12px;color:#555">电子发票 PDF 原件：${escapeHtml(item.name)}（可通过「批量导出当月发票原件」随表提交）</div></div>`);
+        }
       });
 
       const catSummaryStr = Array.from(catSums.entries())
         .map(([k, v]) => `${escapeHtml(k)}：¥${fmtMoney(v)}`)
         .join('　|　') || '暂无';
 
-      const secCls = forceSectionNewPage ? 'exp-att-section break-before' : 'exp-att-section';
-      const attSectionHtml = (pdfImgMode !== 'none' && attCards.length)
-        ? `<div class="${secCls}"><h3 class="exp-att-heading">附：发票与费用凭证清单（共 ${attCards.length} 份）</h3><div class="exp-att-grid">${attCards.join('')}</div></div>`
+      const leadBreakHtml = forceSectionNewPage ? '<div class="exp-page-break"></div>' : '';
+      const secCls = forceSectionNewPage ? 'exp-att-section no-top-border' : 'exp-att-section';
+      const attSectionHtml = (pdfImgMode !== 'none' && rawAttItems.length)
+        ? `${leadBreakHtml}<div class="${secCls}"><h3 class="exp-att-heading">附：发票与费用凭证清单（共 ${rawAttItems.length} 份）</h3><div class="exp-att-grid">${attParts.join('')}</div></div>`
         : '';
 
       const scopeTitle = pdfStFilter === 'pending' ? '（待报销）' : (pdfStFilter === 'submitted' ? '（已提交）' : '');
@@ -2357,26 +2444,10 @@
     $('printPdfBtn').addEventListener('click', () => {
       const prevTitle = document.title;
       document.title = `${pdfYear}年${pad2(pdfMonth)}月_费用报销单`;
-      const root = document.documentElement;
-      const hadClamped = root.classList.contains('vp-clamped');
-      const hadZoomed = root.classList.contains('vp-zoomed');
-      const prevZoom = document.body.style.zoom;
-      root.classList.remove('vp-clamped', 'vp-zoomed');
-      document.body.style.zoom = '';
-
-      let restored = false;
-      const restore = () => {
-        if (restored) return;
-        restored = true;
-        document.title = prevTitle;
-        if (hadClamped) root.classList.add('vp-clamped');
-        if (hadZoomed) root.classList.add('vp-zoomed');
-        if (prevZoom) document.body.style.zoom = prevZoom;
-        window.removeEventListener('afterprint', restore);
-      };
+      const restore = () => { document.title = prevTitle; window.removeEventListener('afterprint', restore); };
       window.addEventListener('afterprint', restore);
       window.print();
-      setTimeout(restore, 2500);
+      setTimeout(() => { document.title = prevTitle; }, 2500);
     });
     // --- 数据菜单：批量导出发票原件 / CSV / JSON 备份与恢复 / 更新 ---
     const backupModal = $('backupModal');
@@ -2396,7 +2467,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
-    $('exportInvoicesBtn').addEventListener('click', () => {
+    $('exportInvoicesBtn').addEventListener('click', async () => {
       const scoped = getScopedRecords().sort((a, b) => a.date.localeCompare(b.date));
       const filesToDl = [];
       scoped.forEach((r, idx) => {
@@ -2405,21 +2476,39 @@
             const ext = att.type === 'pdf' ? '.pdf' : '.jpg';
             const cleanCat = String(r.category || '费用').replace(/[\\/:*?"<>|]/g, '');
             const fname = `${pad2(idx + 1)}${(r.attachments.length > 1) ? '-' + (aIdx + 1) : ''}_${r.date}_${cleanCat}_${r.amount}元${ext}`;
-            filesToDl.push({ fname, dataUrl: att.dataUrl });
+            filesToDl.push({ fname, dataUrl: att.dataUrl, isPdf: att.type === 'pdf' });
           }
         });
       });
       backupModal.classList.remove('open');
       if (!filesToDl.length) return showToast('当前列表没有已附加的发票原件');
+
+      // 手机端优先打包调起系统原生分享（一键存到手机文件或发微信，不跳转白屏）
+      if (navigator.share && navigator.canShare && typeof File === 'function') {
+        try {
+          const shareFiles = filesToDl.map((it) => {
+            const { arr, mime } = parseDataUrlBytes(it.dataUrl, it.isPdf ? 'application/pdf' : 'image/jpeg');
+            return new File([arr], it.fname, { type: mime });
+          });
+          if (navigator.canShare({ files: shareFiles })) {
+            await navigator.share({ files: shareFiles, title: '发票原件导出' });
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
       filesToDl.forEach((item, i) => {
         setTimeout(() => {
           const url = dataUrlToBlobUrl(item.dataUrl);
           const a = document.createElement('a');
           a.href = url; a.download = item.fname;
+          a.target = '_blank'; a.rel = 'noopener';
           document.body.appendChild(a);
           a.click(); a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 3000);
-        }, i * 280);
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+        }, i * 320);
       });
       showToast(`正在按序号导出 ${filesToDl.length} 份发票原件`);
     });
@@ -2587,6 +2676,13 @@
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
+
+      // 首屏渲染完成后空闲时静默预热 PDF 解析脚本，不占首屏丝毫时间
+      setTimeout(() => {
+        if (navigator.onLine !== false) {
+          ensurePdfJs().catch(() => {});
+        }
+      }, 2800);
     }
 
     init();
