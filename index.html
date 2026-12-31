@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="full-screen" content="yes" />
+  <meta name="browsermode" content="application" />
+  <meta name="x5-fullscreen" content="true" />
+  <meta name="x5-page-mode" content="app" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="报销记" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <title>报销记</title>
+  <style>
+    :root {
+      --bg: #F2F2F7;
+      --card: #FFFFFF;
+      --fill: rgba(118, 118, 128, 0.12);
+      --fill-second: rgba(120, 120, 128, 0.08);
+      --text: #000000;
+      --sub: #8E8E93;
+      --sep: rgba(60, 60, 67, 0.14);
+      --tint: #007AFF;
+      --green: #34C759;
+      --green-soft: rgba(52, 199, 89, 0.14);
+      --orange: #FF9500;
+      --orange-soft: rgba(255, 149, 0, 0.14);
+      --blue-soft: rgba(0, 122, 255, 0.13);
+      --danger: #FF3B30;
+      --seg-thumb: #FFFFFF;
+      --sheet-bg: rgba(255, 255, 255, 0.88);
+      --radius: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --card: #1C1C1E;
+        --fill: rgba(118, 118, 128, 0.24);
+        --fill-second: rgba(120, 120, 128, 0.18);
+        --text: #FFFFFF;
+        --sub: #8E8E93;
+        --sep: rgba(84, 84, 88, 0.45);
+        --tint: #0A84FF;
+        --green: #30D158;
+        --green-soft: rgba(48, 209, 88, 0.2);
+        --orange: #FF9F0A;
+        --orange-soft: rgba(255, 159, 10, 0.2);
+        --blue-soft: rgba(10, 132, 255, 0.2);
+        --danger: #FF453A;
+        --seg-thumb: #636366;
+        --sheet-bg: rgba(28, 28, 30, 0.9);
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+      padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+    }
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: max(12px, env(safe-area-inset-top, 12px)) 16px 28px;
+    }
+    html.vp-clamped, html.vp-clamped body {
+      width: var(--vp-w) !important;
+      max-width: var(--vp-w) !important;
+      overflow-x: hidden !important;
+      margin: 0 !important;
+    }
+    html.vp-clamped .app { max-width: none; width: 100%; margin: 0; }
+    html.vp-clamped .sheet-mask, html.vp-clamped .pdf-modal, html.vp-clamped .viewer-mask {
+      right: auto !important;
+      width: var(--vp-w) !important;
+    }
+    html.vp-clamped .toast { left: calc(var(--vp-w) / 2) !important; }
+    html.vp-zoomed .app, html.vp-zoomed .sheet-wrap { max-width: none !important; width: 100% !important; }
+
+    .topbar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 10px 2px 16px;
+    }
+    .page-title { font-size: 30px; font-weight: 700; letter-spacing: -0.6px; margin: 0; }
+    .text-btn {
+      border: none;
+      background: none;
+      color: var(--tint);
+      font-size: 15px;
+      font-weight: 400;
+      padding: 4px 2px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .text-btn:active { opacity: 0.45; }
+
+    .summary-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px 20px 20px;
+      margin-bottom: 22px;
+    }
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .month-left { display: flex; align-items: center; gap: 8px; }
+    .month-title { font-size: 14px; font-weight: 600; color: var(--sub); cursor: pointer; }
+    .month-arrows { display: flex; gap: 6px; }
+    .arrow-btn {
+      border: none;
+      background: var(--fill-second);
+      color: var(--tint);
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .arrow-btn:active { opacity: 0.5; }
+    .hero-caption { font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+    .hero-number { display: flex; align-items: baseline; gap: 4px; }
+    .hero-yen { font-size: 24px; font-weight: 600; color: var(--text); }
+    .hero-val { font-size: 42px; font-weight: 700; letter-spacing: -1.2px; line-height: 1.05; }
+    .hero-foot {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--sub);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px 8px;
+      font-size: 13px;
+      color: var(--sub);
+    }
+    .inset-group {
+      background: var(--card);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 48px;
+      padding: 8px 16px;
+      position: relative;
+      gap: 10px;
+    }
+    .cell.has-sep::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 16px; right: 0;
+      height: 0.5px;
+      background: var(--sep);
+    }
+    .cell-label { font-size: 16px; color: var(--text); flex-shrink: 0; }
+    .cell-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+    .pill-link {
+      border: none;
+      background: var(--fill-second);
+      color: var(--tint);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .pill-link.active, .pill-link:active { background: var(--tint); color: #FFFFFF; }
+    input[type="date"], input[type="number"], input[type="text"], select {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 16px;
+      font-family: inherit;
+      text-align: right;
+      outline: none;
+      padding: 4px 0;
+      max-width: 100%;
+    }
+    input[type="date"] {
+      background: var(--fill-second);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    .amount-input {
+      font-size: 20px !important;
+      font-weight: 700;
+      width: 150px;
+    }
+    input::placeholder { color: var(--sub); font-weight: 400; }
+    select {
+      color: var(--sub);
+      direction: rtl;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      max-width: 180px;
+    }
+
+    /* 附件列表（发票 PDF + 照片） */
+    .attach-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 4px 16px 12px;
+    }
+    .att-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--fill-second);
+      border-radius: 10px;
+      padding: 6px 26px 6px 8px;
+      max-width: 100%;
+      cursor: pointer;
+    }
+    .att-thumb {
+      width: 34px; height: 34px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: var(--card);
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: var(--danger);
+      border: 0.5px solid var(--sep);
+    }
+    .att-name {
+      font-size: 12.5px;
+      color: var(--text);
+      max-width: 155px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .att-remove {
+      position: absolute;
+      right: 5px; top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: none;
+      color: var(--sub);
+      font-size: 16px;
+      padding: 2px 4px;
+      cursor: pointer;
+    }
+
+    .submit-row { display: flex; gap: 10px; margin: 14px 0 24px; }
+    .btn-primary {
+      flex: 1;
+      background: var(--tint);
+      color: #FFFFFF;
+      border: none;
+      padding: 13px 16px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-primary:active { opacity: 0.78; }
+    .btn-cancel {
+      background: var(--fill);
+      color: var(--text);
+      border: none;
+      padding: 13px 18px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--fill);
+      padding: 2px;
+      border-radius: 9px;
+      flex: 1;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 4px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .seg-btn.active {
+      background: var(--seg-thumb);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+
+    .list-group { background: var(--card); border-radius: var(--radius); overflow: hidden; }
+    .rec-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      gap: 10px;
+      position: relative;
+      cursor: pointer;
+    }
+    .rec-row:active { background: var(--fill-second); }
+    .rec-row + .rec-row::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 16px; right: 0;
+      height: 0.5px;
+      background: var(--sep);
+    }
+    .rec-main { flex: 1; min-width: 0; }
+    .rec-title {
+      font-size: 15.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      border: none;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .st-pending { background: var(--orange-soft); color: var(--orange); }
+    .st-submitted { background: var(--blue-soft); color: var(--tint); }
+    .st-paid { background: var(--green-soft); color: var(--green); }
+    .proj-tag { font-size: 12px; color: var(--sub); font-weight: 400; }
+    .rec-sub {
+      font-size: 12.5px;
+      color: var(--sub);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .att-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: var(--tint);
+      background: var(--fill-second);
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 11.5px;
+    }
+    .rec-end { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .rec-val { font-size: 17px; font-weight: 600; color: var(--text); }
+    .del-icon-btn {
+      border: none; background: none; color: var(--sub);
+      padding: 4px; font-size: 17px; line-height: 1; cursor: pointer; opacity: 0.55;
+    }
+    .del-icon-btn:hover, .del-icon-btn:active { color: var(--danger); opacity: 1; }
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--sub); font-size: 14px; }
+
+    /* Action Sheet & 附件查看器 */
+    .sheet-mask, .viewer-mask {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.36);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+      z-index: 60;
+    }
+    .sheet-mask.open, .viewer-mask.open { display: flex; }
+    .sheet-wrap { width: 100%; max-width: 460px; }
+    .sheet-group {
+      background: var(--sheet-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .sheet-tip { padding: 12px 16px; text-align: center; font-size: 12px; color: var(--sub); border-bottom: 0.5px solid var(--sep); }
+    .sheet-btn {
+      display: block; width: 100%; border: none; background: transparent;
+      color: var(--tint); font-size: 17px; padding: 14px 16px; text-align: center;
+      cursor: pointer; font-family: inherit;
+    }
+    .sheet-btn + .sheet-btn, .sheet-btn + label.sheet-btn, label.sheet-btn + .sheet-btn { border-top: 0.5px solid var(--sep); }
+    .sheet-btn:active { background: var(--fill); }
+    .sheet-cancel { background: var(--card); border-radius: 14px; font-weight: 600; }
+    .viewer-box {
+      background: var(--card);
+      border-radius: 16px;
+      width: 100%; max-width: 460px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 14px;
+      margin: auto;
+    }
+    .viewer-item {
+      border: 0.5px solid var(--sep);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .viewer-item img { max-width: 100%; max-height: 52vh; border-radius: 6px; }
+    .toast {
+      position: fixed; left: 50%; top: 18px;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--sheet-bg);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      color: var(--text); padding: 9px 18px; border-radius: 999px;
+      font-size: 14px; font-weight: 500; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+      opacity: 0; pointer-events: none;
+      transition: all 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 100; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .hidden { display: none !important; }
+
+    /* PDF 费用报销单预览与打印 */
+    .pdf-modal {
+      position: fixed; inset: 0; background: var(--bg);
+      z-index: 80; display: none; flex-direction: column;
+    }
+    .pdf-modal.open { display: flex; }
+    .pdf-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top, 10px)) 16px 10px;
+      background: var(--sheet-bg);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-bottom: 0.5px solid var(--sep); gap: 8px;
+    }
+    .pdf-controls {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+      margin: 0 auto 12px; max-width: 760px;
+    }
+    .pdf-seg {
+      display: inline-flex; background: var(--fill); padding: 2px; border-radius: 8px;
+    }
+    .pdf-seg button {
+      border: none; background: transparent; color: var(--text);
+      font-size: 12px; font-weight: 500; padding: 5px 10px; border-radius: 6px;
+      cursor: pointer; font-family: inherit;
+    }
+    .pdf-seg button.active {
+      background: var(--seg-thumb); font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+    .pdf-scroll { flex: 1; overflow-y: auto; padding: 14px 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
+    .pdf-hint { max-width: 760px; margin: 0 auto 10px; font-size: 12px; color: var(--sub); text-align: center; }
+    .pdf-paper {
+      max-width: 760px; margin: 0 auto; background: #FFFFFF; color: #111111;
+      border-radius: 10px; padding: 20px 18px 24px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+    .exp-table { width: 100%; border-collapse: collapse; color: #111111; font-size: 12px; }
+    .exp-title { text-align: center; font-size: 20px; font-weight: 700; color: #274B8E; padding: 10px 8px; border: 1px solid #BFBFBF; }
+    .exp-meta { font-size: 11.5px; color: #444444; padding: 6px 8px; border: 1px solid #BFBFBF; background: #F8FAFC !important; }
+    .exp-th { background: #3B67BC !important; color: #FFFFFF !important; font-weight: 600; text-align: center; padding: 7px 5px; border: 1px solid #8EA8DC; white-space: nowrap; }
+    .exp-td { border: 1px solid #BFBFBF; padding: 6px 6px; vertical-align: middle; }
+    .exp-sum-label { background: #DCE4F2 !important; color: #274B8E !important; font-weight: 700; text-align: center; padding: 8px 6px; border: 1px solid #BFBFBF; white-space: nowrap; }
+    .exp-sum-val { font-weight: 700; color: #164A84; padding: 8px 8px; border: 1px solid #BFBFBF; font-size: 13.5px; }
+    .exp-sign-row { display: flex; justify-content: space-between; margin-top: 16px; font-size: 12px; color: #333333; padding: 0 4px; }
+    .exp-att-section { margin-top: 22px; border-top: 1.5px dashed #BFBFBF; padding-top: 14px; }
+    .exp-att-heading { font-size: 15px; font-weight: 700; color: #274B8E; margin: 0 0 10px; text-align: center; }
+    .exp-att-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .exp-att-card { border: 1px solid #D1D5DB; border-radius: 6px; padding: 10px; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+    .exp-att-cap { font-size: 11.5px; font-weight: 600; color: #274B8E; margin-bottom: 8px; text-align: left; }
+    .exp-att-card img { max-width: 100%; max-height: 440px; object-fit: contain; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 11mm; }
+      html, body { width: auto !important; max-width: none !important; zoom: 1 !important; overflow: visible !important; }
+      body { background: #FFFFFF !important; padding: 0 !important; }
+      .app, .sheet-mask, .viewer-mask, .toast, .pdf-topbar, .pdf-hint, .pdf-controls { display: none !important; }
+      .pdf-modal { position: static !important; display: block !important; background: #FFFFFF !important; }
+      .pdf-scroll { overflow: visible !important; padding: 0 !important; }
+      .pdf-paper { max-width: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }
+      .exp-th, .exp-meta, .exp-sum-label { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <h1 class="page-title">报销记</h1>
+      <div style="display:flex;align-items:center;gap:14px">
+        <button class="text-btn hidden" id="installAppBtn" type="button">App 版</button>
+        <button class="text-btn" id="openBackupBtn" type="button">数据</button>
+      </div>
+    </header>
+
+    <section class="summary-card">
+      <div class="month-bar">
+        <div class="month-left">
+          <span class="month-title" id="monthLabel" title="点击回到本月">----年--月</span>
+          <button type="button" class="pill-link" id="toggleAllMonthBtn">看全部未报</button>
+        </div>
+        <div class="month-arrows" id="monthArrows">
+          <button class="arrow-btn" id="prevMonthBtn" type="button" aria-label="上个月">‹</button>
+          <button class="arrow-btn" id="nextMonthBtn" type="button" aria-label="下个月">›</button>
+        </div>
+      </div>
+      <div class="hero-caption" id="heroCaption">当月待报销</div>
+      <div class="hero-number">
+        <span class="hero-yen">¥</span>
+        <span class="hero-val" id="pendingAmount">0.00</span>
+      </div>
+      <div class="hero-foot">
+        <span>合计 ¥<span id="totalAmount">0.00</span></span>
+        <span>·</span>
+        <span>已提交 ¥<span id="submittedAmount">0.00</span></span>
+        <span>·</span>
+        <span>已到账 ¥<span id="paidAmount">0.00</span></span>
+      </div>
+    </section>
+    <div class="section-head">
+      <span id="formTitle">新增报销</span>
+      <span id="attachHint"></span>
+    </div>
+
+    <form id="expForm" autocomplete="off">
+      <div class="inset-group">
+        <div class="cell">
+          <span class="cell-label">发票 / 凭证</span>
+          <div class="cell-right">
+            <label class="pill-link" style="cursor:pointer">
+              <span>+ 导入发票 PDF / 拍照</span>
+              <input type="file" id="attachInput" accept="application/pdf,.pdf,image/*" multiple class="hidden" />
+            </label>
+          </div>
+        </div>
+        <div id="attachPreviewList" class="attach-list hidden"></div>
+
+        <div class="cell has-sep">
+          <span class="cell-label">金额 (元)</span>
+          <div class="cell-right">
+            <span style="font-size:17px;font-weight:600;color:var(--sub)">¥</span>
+            <input type="number" id="amountInput" class="amount-input" step="0.01" min="0.01" max="9999999" placeholder="0.00" required />
+          </div>
+        </div>
+
+        <div class="cell has-sep">
+          <span class="cell-label">日期</span>
+          <div class="cell-right">
+            <button type="button" class="pill-link" data-day-offset="0">今天</button>
+            <button type="button" class="pill-link" data-day-offset="-1">昨天</button>
+            <input type="date" id="dateInput" required />
+          </div>
+        </div>
+
+        <div class="cell has-sep">
+          <span class="cell-label">费用分类</span>
+          <div class="cell-right">
+            <button type="button" class="pill-link" id="addCatBtn">+ 自定义</button>
+            <select id="categorySelect" aria-label="费用分类"></select>
+          </div>
+        </div>
+
+        <div class="cell has-sep">
+          <span class="cell-label">项目 / 批次</span>
+          <div class="cell-right">
+            <button type="button" class="pill-link" id="addProjBtn">+ 新建</button>
+            <select id="projectSelect" aria-label="所属项目"></select>
+          </div>
+        </div>
+
+        <div class="cell has-sep">
+          <span class="cell-label">报销状态</span>
+          <div class="cell-right">
+            <select id="statusSelect" aria-label="报销状态">
+              <option value="pending">待报销</option>
+              <option value="submitted">已提交</option>
+              <option value="paid">已到账</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cell has-sep">
+          <span class="cell-label">事由备注</span>
+          <div class="cell-right">
+            <input type="text" id="noteInput" maxlength="120" placeholder="选填，如：客户拜访打车" style="width:100%" />
+          </div>
+        </div>
+      </div>
+
+      <div class="submit-row">
+        <button type="button" class="btn-cancel hidden" id="cancelEditBtn">取消</button>
+        <button type="submit" class="btn-primary" id="saveBtn">保存报销记录</button>
+      </div>
+    </form>
+
+    <div class="section-head">
+      <span>报销明细（点状态标签可快速切换）</span>
+      <button type="button" class="text-btn" id="batchStatusBtn" style="font-size:12.5px">批量改状态</button>
+    </div>
+
+    <div class="filter-bar">
+      <div class="segmented" id="statusFilterGroup">
+        <button type="button" class="seg-btn active" data-filter="all">全部</button>
+        <button type="button" class="seg-btn" data-filter="pending">待报销</button>
+        <button type="button" class="seg-btn" data-filter="submitted">已提交</button>
+        <button type="button" class="seg-btn" data-filter="paid">已到账</button>
+      </div>
+    </div>
+
+    <section class="list-group" id="recordList"></section>
+  </div>
+
+  <!-- 数据与导出菜单 -->
+  <div class="sheet-mask" id="backupModal" role="dialog" aria-modal="true">
+    <div class="sheet-wrap">
+      <div class="sheet-group">
+        <div class="sheet-tip">账目与发票 PDF / 照片均离线保存在本机</div>
+        <button type="button" class="sheet-btn" id="openPdfBtn" style="font-weight:600">导出 PDF 费用报销单 (.pdf)</button>
+        <button type="button" class="sheet-btn" id="exportInvoicesBtn">批量导出当月发票原件</button>
+        <button type="button" class="sheet-btn" id="exportCsvBtn">导出 Excel 明细表 (.csv)</button>
+        <button type="button" class="sheet-btn" id="exportJsonBtn">导出完整备份（含发票附件 .json）</button>
+        <label class="sheet-btn" style="cursor:pointer">
+          <span>从备份文件恢复 (.json)</span>
+          <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
+        </label>
+        <button type="button" class="sheet-btn" id="checkUpdateBtn">检查界面更新</button>
+      </div>
+      <button type="button" class="sheet-btn sheet-cancel" id="closeBackupBtn">取消</button>
+    </div>
+  </div>
+
+  <!-- 发票凭证查看弹窗 -->
+  <div class="viewer-mask" id="viewerModal" role="dialog" aria-modal="true">
+    <div class="viewer-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <strong style="font-size:15px" id="viewerTitle">发票 / 凭证附件</strong>
+        <button type="button" class="text-btn" id="closeViewerBtn">关闭</button>
+      </div>
+      <div id="viewerContent"></div>
+    </div>
+  </div>
+
+  <!-- PDF 费用报销单预览浮层 -->
+  <div class="pdf-modal" id="pdfModal" role="dialog" aria-modal="true">
+    <div class="pdf-topbar">
+      <button type="button" class="text-btn" id="closePdfBtn">关闭</button>
+      <div style="display:inline-flex;align-items:center;gap:10px;font-size:15px;font-weight:600">
+        <button type="button" class="arrow-btn" id="pdfPrevMonthBtn">‹</button>
+        <span id="pdfMonthTitle">----年--月</span>
+        <button type="button" class="arrow-btn" id="pdfNextMonthBtn">›</button>
+      </div>
+      <button type="button" class="text-btn" id="printPdfBtn" style="font-weight:600">导出 PDF</button>
+    </div>
+    <div class="pdf-scroll">
+      <div class="pdf-hint">iPhone 点打印页顶部「分享」图标即可存为 PDF 或发微信；安卓 / 电脑选「另存为 PDF」</div>
+      <div class="pdf-controls">
+        <div class="pdf-seg" id="pdfStatusSeg">
+          <button type="button" class="active" data-st="all">当月全部</button>
+          <button type="button" data-st="pending">仅待报销</button>
+          <button type="button" data-st="submitted">仅已提交</button>
+        </div>
+        <div class="pdf-seg">
+          <button type="button" class="active" id="pdfWithImgBtn">附发票凭证</button>
+          <button type="button" id="pdfNoImgBtn">仅报销表</button>
+        </div>
+      </div>
+      <div class="pdf-paper" id="pdfPaper"></div>
+    </div>
+  </div>
+
+  <!-- 安卓独立 App 安装引导 -->
+  <div class="sheet-mask" id="installGuideModal" role="dialog" aria-modal="true">
+    <div class="sheet-wrap">
+      <div class="sheet-group">
+        <div class="sheet-tip" style="line-height:1.6;text-align:left;font-size:13px;color:var(--text)">
+          <strong>如何安装为无边框独立 App：</strong><br/>
+          点下方复制链接，用手机上的 <strong>Edge 或 Chrome 浏览器</strong>打开，点击右上角「安装 App」或菜单「安装应用」，即可生成无地址栏、无底栏的独立离线 App。
+        </div>
+        <button type="button" class="sheet-btn" id="copyAppUrlBtn" style="font-weight:600">复制安装链接</button>
+      </div>
+      <button type="button" class="sheet-btn sheet-cancel" id="closeInstallGuideBtn">知道了</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script>
+  (function () {
+    'use strict';
+
+    const IDB_NAME = 'ExpenseTrackerDB';
+    const STORE_NAME = 'kv';
+    const RECORDS_KEY = 'exp_records_v1';
+    const META_LS_KEY = 'exp_records_meta_backup_v1';
+    const PREF_KEY = 'exp_prefs_v1';
+
+    const DEFAULT_CATS = ['交通打车', '餐饮招待', '差旅住宿', '办公采购', '通讯快递', '其他费用'];
+    const DEFAULT_PROJS = ['日常报销'];
+    const STATUS_MAP = {
+      pending: { label: '待报销', cls: 'st-pending', next: 'submitted' },
+      submitted: { label: '已提交', cls: 'st-submitted', next: 'paid' },
+      paid: { label: '已到账', cls: 'st-paid', next: 'pending' }
+    };
+
+    // --- IndexedDB 主存储（无 5MB 限制，支持存储数百张发票 PDF 与照片）+ LocalStorage 账目热备 ---
+    function openIDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (_) { resolve(null); }
+      });
+    }
+
+    async function idbGet(key) {
+      const db = await openIDB();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch (_) { resolve(null); }
+      });
+    }
+
+    async function idbSet(key, val) {
+      const db = await openIDB();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(val, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (_) { resolve(); }
+      });
+    }
+
+    async function loadRecords() {
+      const idbData = await idbGet(RECORDS_KEY);
+      if (Array.isArray(idbData) && idbData.length > 0) return idbData;
+      try {
+        const lsMeta = JSON.parse(localStorage.getItem(META_LS_KEY) || '[]');
+        if (Array.isArray(lsMeta)) return lsMeta;
+      } catch (_) {}
+      return Array.isArray(idbData) ? idbData : [];
+    }
+
+    async function saveRecords(list) {
+      await idbSet(RECORDS_KEY, list);
+      try {
+        // 同步保存不含大体积二进制的轻量账目备份至 LocalStorage
+        const slim = list.map((r) => Object.assign({}, r, {
+          attachments: (r.attachments || []).map((a) => ({ name: a.name, type: a.type }))
+        }));
+        localStorage.setItem(META_LS_KEY, JSON.stringify(slim));
+      } catch (_) {}
+    }
+
+    function loadPrefs() {
+      try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); }
+      catch (_) { return {}; }
+    }
+
+    function savePrefs(patch) {
+      try { localStorage.setItem(PREF_KEY, JSON.stringify(Object.assign(loadPrefs(), patch))); }
+      catch (_) {}
+    }
+
+    // --- 金额格式化与财务人民币大写转换 ---
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function fmtMoney(n) {
+      const val = Math.round((Number(n) || 0) * 100) / 100;
+      return val.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function formatDateStr(d) {
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    }
+    function getOffsetDateStr(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return formatDateStr(d);
+    }
+
+    function toChineseRMB(amount) {
+      let n = Math.round(Math.abs(Number(amount) || 0) * 100);
+      if (n === 0) return '人民币零元整';
+      const digits = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+      const units = ['分', '角', '元', '拾', '佰', '仟', '万', '拾', '佰', '仟', '亿'];
+      let str = '';
+      let i = 0;
+      while (n > 0 && i < units.length) {
+        str = digits[n % 10] + units[i] + str;
+        n = Math.floor(n / 10);
+        i++;
+      }
+      str = str
+        .replace(/零角零分$/, '整')
+        .replace(/零分$/, '整')
+        .replace(/零角/, '零')
+        .replace(/零[拾佰仟]/g, '零')
+        .replace(/零+/g, '零')
+        .replace(/零万/g, '万')
+        .replace(/零元/g, '元')
+        .replace(/^元/, '零元');
+      return '人民币' + str;
+    }
+
+    // --- 发票 PDF 与图片离线读取 / 压缩 / WebKit PDF 票面转图 ---
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || ''));
+        fr.onerror = () => reject(new Error('read fail'));
+        fr.readAsDataURL(file);
+      });
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve) => {
+        readFileAsDataURL(file).then((dataUrl) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxSide = 1280;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxSide || h > maxSide) {
+              const ratio = Math.min(maxSide / w, maxSide / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.8));
+          };
+          img.onerror = () => resolve(dataUrl);
+          img.src = dataUrl;
+        }).catch(() => resolve(''));
+      });
+    }
+
+    function tryRenderPdfPreview(pdfDataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const timer = setTimeout(() => resolve(''), 900);
+        img.onload = () => {
+          clearTimeout(timer);
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          if (!w || !h) return resolve('');
+          try {
+            const scale = Math.min(1280 / Math.max(w, h), 2);
+            const cw = Math.round(w * scale);
+            const ch = Math.round(h * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = cw; canvas.height = ch;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, cw, ch);
+            ctx.drawImage(img, 0, 0, cw, ch);
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          } catch (_) { resolve(''); }
+        };
+        img.onerror = () => { clearTimeout(timer); resolve(''); };
+        img.src = pdfDataUrl;
+      });
+    }
+    function guessInvoiceMetaFromFilename(filename) {
+      const base = String(filename || '').replace(/\.[a-z0-9]+$/i, '');
+      const res = { amount: null, date: null, note: '' };
+      const dateMatch = base.match(/(20\d{2})[-年/.](0?[1-9]|1[0-2])[-月/.](0?[1-9]|[12]\d|3[01])/);
+      if (dateMatch) {
+        res.date = `${dateMatch[1]}-${pad2(dateMatch[2])}-${pad2(dateMatch[3])}`;
+      }
+      const amtMatch = base.match(/(?:[¥￥]|金额|合计|[_-\s])(\d{1,6}(?:\.\d{1,2}))(?:元|$|[_-\s])/)
+        || base.match(/(\d{1,5}\.\d{2})(?:元)?/);
+      if (amtMatch && Number(amtMatch[1]) > 0) {
+        res.amount = Number(amtMatch[1]);
+      }
+      return res;
+    }
+
+    const prefs = loadPrefs();
+    let records = [];
+    let categories = Array.isArray(prefs.categories) && prefs.categories.length ? prefs.categories : [...DEFAULT_CATS];
+    let projects = Array.isArray(prefs.projects) && prefs.projects.length ? prefs.projects : [...DEFAULT_PROJS];
+    let draftAttachments = []; // [{ name, type: 'pdf'|'image', dataUrl, previewUrl }]
+    let editingId = null;
+    let statusFilter = 'all';
+    let showAllUnpaidMode = false;
+
+    const now = new Date();
+    let viewYear = now.getFullYear();
+    let viewMonth = now.getMonth() + 1;
+
+    const $ = (id) => document.getElementById(id);
+    const monthLabel = $('monthLabel');
+    const toggleAllMonthBtn = $('toggleAllMonthBtn');
+    const monthArrows = $('monthArrows');
+    const heroCaption = $('heroCaption');
+    const pendingAmountEl = $('pendingAmount');
+    const totalAmountEl = $('totalAmount');
+    const submittedAmountEl = $('submittedAmount');
+    const paidAmountEl = $('paidAmount');
+    const amountInput = $('amountInput');
+    const dateInput = $('dateInput');
+    const categorySelect = $('categorySelect');
+    const projectSelect = $('projectSelect');
+    const statusSelect = $('statusSelect');
+    const noteInput = $('noteInput');
+    const attachPreviewList = $('attachPreviewList');
+    const attachHint = $('attachHint');
+    const formTitleEl = $('formTitle');
+    const cancelEditBtn = $('cancelEditBtn');
+    const saveBtn = $('saveBtn');
+    const recordListEl = $('recordList');
+    const toastEl = $('toast');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function renderSelectOptions() {
+      const curCat = categorySelect.value;
+      categorySelect.innerHTML = categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (categories.includes(curCat)) categorySelect.value = curCat;
+
+      const curProj = projectSelect.value;
+      projectSelect.innerHTML = projects.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      if (projects.includes(curProj)) projectSelect.value = curProj;
+    }
+
+    function renderDraftAttachments() {
+      if (!draftAttachments.length) {
+        attachPreviewList.classList.add('hidden');
+        attachPreviewList.innerHTML = '';
+        attachHint.textContent = '';
+        return;
+      }
+      attachPreviewList.classList.remove('hidden');
+      attachHint.textContent = `已附 ${draftAttachments.length} 份凭证`;
+      attachPreviewList.innerHTML = draftAttachments.map((att, idx) => {
+        const thumb = (att.previewUrl || att.type === 'image')
+          ? `<img class="att-thumb" src="${att.previewUrl || att.dataUrl}" alt="" />`
+          : `<span class="att-thumb">PDF</span>`;
+        return `
+          <div class="att-card" data-att-idx="${idx}">
+            ${thumb}
+            <span class="att-name">${escapeHtml(att.name)}</span>
+            <button type="button" class="att-remove" data-rm-att="${idx}" aria-label="移除">×</button>
+          </div>`;
+      }).join('');
+    }
+
+    function refreshSaveBtnText() {
+      const amt = Number(amountInput.value) || 0;
+      const prefix = editingId ? '保存修改' : '记录';
+      saveBtn.textContent = amt > 0 ? `${prefix} ¥${fmtMoney(amt)}` : (editingId ? '保存修改' : '保存报销记录');
+    }
+
+    function syncDatePills() {
+      const today = getOffsetDateStr(0);
+      const yest = getOffsetDateStr(-1);
+      document.querySelectorAll('[data-day-offset]').forEach((btn) => {
+        const target = Number(btn.dataset.dayOffset) === 0 ? today : yest;
+        btn.classList.toggle('active', dateInput.value === target);
+      });
+    }
+
+    function getScopedRecords() {
+      if (showAllUnpaidMode) {
+        return records.filter((r) => r.status !== 'paid');
+      }
+      const ymPrefix = viewYear + '-' + pad2(viewMonth);
+      return records.filter((r) => String(r.date || '').startsWith(ymPrefix));
+    }
+
+    function renderAll() {
+      if (showAllUnpaidMode) {
+        monthLabel.textContent = '跨月全部未到账';
+        heroCaption.textContent = '累计待报销';
+        toggleAllMonthBtn.classList.add('active');
+        toggleAllMonthBtn.textContent = '按月查看';
+        monthArrows.classList.add('hidden');
+      } else {
+        monthLabel.textContent = `${viewYear}年${viewMonth}月`;
+        heroCaption.textContent = '当月待报销';
+        toggleAllMonthBtn.classList.remove('active');
+        toggleAllMonthBtn.textContent = '看全部未报';
+        monthArrows.classList.remove('hidden');
+      }
+
+      const scoped = getScopedRecords();
+      let sumPending = 0, sumSubmitted = 0, sumPaid = 0, sumTotal = 0;
+      for (const r of scoped) {
+        const a = Number(r.amount) || 0;
+        sumTotal += a;
+        if (r.status === 'submitted') sumSubmitted += a;
+        else if (r.status === 'paid') sumPaid += a;
+        else sumPending += a;
+      }
+
+      pendingAmountEl.textContent = fmtMoney(sumPending);
+      totalAmountEl.textContent = fmtMoney(sumTotal);
+      submittedAmountEl.textContent = fmtMoney(sumSubmitted);
+      paidAmountEl.textContent = fmtMoney(sumPaid);
+
+      const filtered = scoped
+        .filter((r) => statusFilter === 'all' ? true : (r.status || 'pending') === statusFilter)
+        .sort((a, b) => a.date !== b.date ? b.date.localeCompare(a.date) : (b.createdAt || 0) - (a.createdAt || 0));
+
+      if (!filtered.length) {
+        recordListEl.innerHTML = `<div class="empty-state">暂无匹配的报销记录</div>`;
+        return;
+      }
+
+      recordListEl.innerHTML = filtered.map((r) => {
+        const stKey = STATUS_MAP[r.status] ? r.status : 'pending';
+        const st = STATUS_MAP[stKey];
+        const [, mStr, dStr] = String(r.date || '2026-01-01').split('-');
+        const dateText = `${Number(mStr)}月${Number(dStr)}日`;
+        const projHtml = (r.project && r.project !== '日常报销') ? `<span class="proj-tag">· ${escapeHtml(r.project)}</span>` : '';
+        const atts = Array.isArray(r.attachments) ? r.attachments : [];
+        const pdfCnt = atts.filter((a) => a.type === 'pdf').length;
+        const imgCnt = atts.length - pdfCnt;
+        let attLabel = '';
+        if (atts.length) {
+          const parts = [];
+          if (pdfCnt) parts.push(`${pdfCnt}份PDF`);
+          if (imgCnt) parts.push(`${imgCnt}张图`);
+          attLabel = `<span class="att-badge" data-view-att="${escapeHtml(r.id)}">发票: ${parts.join('+')}</span>`;
+        }
+        const noteText = r.note ? `<span>· ${escapeHtml(r.note)}</span>` : '';
+        return `
+          <div class="rec-row" data-id="${escapeHtml(r.id)}">
+            <div class="rec-main">
+              <div class="rec-title">
+                <button type="button" class="status-pill ${st.cls}" data-toggle-st="${escapeHtml(r.id)}">${st.label}</button>
+                <span>${escapeHtml(r.category || '其他费用')}</span>
+                ${projHtml}
+              </div>
+              <div class="rec-sub">
+                <span>${escapeHtml(dateText)}</span>
+                ${noteText}
+                ${attLabel}
+              </div>
+            </div>
+            <div class="rec-end">
+              <span class="rec-val">¥${fmtMoney(r.amount)}</span>
+              <button type="button" class="del-icon-btn" data-del="${escapeHtml(r.id)}" aria-label="删除">×</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+    function resetEditState() {
+      editingId = null;
+      formTitleEl.textContent = '新增报销';
+      cancelEditBtn.classList.add('hidden');
+      amountInput.value = '';
+      noteInput.value = '';
+      statusSelect.value = 'pending';
+      draftAttachments = [];
+      renderDraftAttachments();
+      refreshSaveBtnText();
+    }
+
+    function startEditRecord(id) {
+      const target = records.find((r) => r.id === id);
+      if (!target) return;
+      editingId = target.id;
+      formTitleEl.textContent = '编辑报销';
+      cancelEditBtn.classList.remove('hidden');
+
+      amountInput.value = target.amount;
+      dateInput.value = target.date;
+      syncDatePills();
+      if (target.category && !categories.includes(target.category)) {
+        categories.push(target.category);
+        renderSelectOptions();
+      }
+      if (target.project && !projects.includes(target.project)) {
+        projects.push(target.project);
+        renderSelectOptions();
+      }
+      categorySelect.value = target.category || categories[0];
+      projectSelect.value = target.project || projects[0];
+      statusSelect.value = STATUS_MAP[target.status] ? target.status : 'pending';
+      noteInput.value = target.note || '';
+      draftAttachments = Array.isArray(target.attachments) ? target.attachments.map((a) => Object.assign({}, a)) : [];
+      renderDraftAttachments();
+      refreshSaveBtnText();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function dataUrlToBlobUrl(dataUrl) {
+      try {
+        const parts = dataUrl.split(',');
+        const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'application/octet-stream';
+        const bin = atob(parts[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return URL.createObjectURL(new Blob([arr], { type: mime }));
+      } catch (_) { return dataUrl; }
+    }
+
+    function openAttachmentsViewer(atts, title) {
+      const modal = $('viewerModal');
+      $('viewerTitle').textContent = title || '发票 / 凭证附件';
+      $('viewerContent').innerHTML = atts.map((att, idx) => {
+        const isPdf = att.type === 'pdf';
+        const previewHtml = att.previewUrl
+          ? `<img src="${att.previewUrl}" alt="${escapeHtml(att.name)}" />`
+          : (!isPdf && att.dataUrl ? `<img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" />` : `<div style="padding:18px;color:var(--sub);font-size:13px">PDF 电子发票原件：${escapeHtml(att.name)}</div>`);
+        return `
+          <div class="viewer-item">
+            ${previewHtml}
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12.5px">
+              <span style="color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%">${escapeHtml(att.name)}</span>
+              <button type="button" class="pill-link" data-dl-idx="${idx}">${isPdf ? '打开 / 下载原发票 PDF' : '保存图片'}</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      $('viewerContent').onclick = (e) => {
+        const btn = e.target.closest('button[data-dl-idx]');
+        if (!btn) return;
+        const att = atts[Number(btn.dataset.dlIdx)];
+        if (!att || !att.dataUrl) return;
+        const blobUrl = dataUrlToBlobUrl(att.dataUrl);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = att.name || (att.type === 'pdf' ? '电子发票.pdf' : '凭证.jpg');
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+      };
+      modal.classList.add('open');
+    }
+
+    $('closeViewerBtn').addEventListener('click', () => $('viewerModal').classList.remove('open'));
+    $('viewerModal').addEventListener('click', (e) => {
+      if (e.target === $('viewerModal')) $('viewerModal').classList.remove('open');
+    });
+
+    // --- 发票 PDF / 照片选择与离线导入 ---
+    $('attachInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+
+      for (const file of files) {
+        if (draftAttachments.length >= 6) {
+          showToast('单笔最多附加 6 份凭证');
+          break;
+        }
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+        if (isPdf) {
+          if (file.size > 15 * 1024 * 1024) {
+            showToast('单个 PDF 请小于 15MB');
+            continue;
+          }
+          const dataUrl = await readFileAsDataURL(file);
+          const previewUrl = await tryRenderPdfPreview(dataUrl);
+          draftAttachments.push({ name: file.name, type: 'pdf', dataUrl, previewUrl });
+
+          const guessed = guessInvoiceMetaFromFilename(file.name);
+          if (!amountInput.value && guessed.amount) {
+            amountInput.value = guessed.amount;
+            refreshSaveBtnText();
+          }
+          if (guessed.date) {
+            dateInput.value = guessed.date;
+            syncDatePills();
+          }
+        } else if (file.type.startsWith('image/')) {
+          const compressed = await compressImageFile(file);
+          if (compressed) {
+            draftAttachments.push({ name: file.name || '发票照片.jpg', type: 'image', dataUrl: compressed, previewUrl: compressed });
+          }
+        }
+      }
+      renderDraftAttachments();
+      showToast(`已导入 ${files.length} 份凭证`);
+    });
+
+    attachPreviewList.addEventListener('click', (e) => {
+      const rmBtn = e.target.closest('button[data-rm-att]');
+      if (rmBtn) {
+        e.stopPropagation();
+        draftAttachments.splice(Number(rmBtn.dataset.rmAtt), 1);
+        renderDraftAttachments();
+        return;
+      }
+      const card = e.target.closest('.att-card[data-att-idx]');
+      if (card) {
+        const att = draftAttachments[Number(card.dataset.attIdx)];
+        if (att) openAttachmentsViewer([att], att.name);
+      }
+    });
+
+    $('addCatBtn').addEventListener('click', () => {
+      const val = (window.prompt('输入新的费用分类名称（如：高铁机票、快递费）：') || '').trim();
+      if (!val) return;
+      if (!categories.includes(val)) {
+        categories.push(val);
+        savePrefs({ categories });
+        renderSelectOptions();
+      }
+      categorySelect.value = val;
+    });
+
+    $('addProjBtn').addEventListener('click', () => {
+      const val = (window.prompt('输入项目或出差批次名称（如：12月上海出差、A项目）：') || '').trim();
+      if (!val) return;
+      if (!projects.includes(val)) {
+        projects.push(val);
+        savePrefs({ projects });
+        renderSelectOptions();
+      }
+      projectSelect.value = val;
+    });
+    amountInput.addEventListener('input', refreshSaveBtnText);
+    cancelEditBtn.addEventListener('click', resetEditState);
+
+    document.querySelectorAll('[data-day-offset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        dateInput.value = getOffsetDateStr(Number(btn.dataset.dayOffset));
+        syncDatePills();
+      });
+    });
+    dateInput.addEventListener('change', syncDatePills);
+
+    $('expForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const amount = Math.round((Number(amountInput.value) || 0) * 100) / 100;
+      if (amount <= 0) return showToast('请输入有效报销金额');
+      const date = dateInput.value;
+      if (!date) return showToast('请选择日期');
+
+      const payload = {
+        id: editingId || ('exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+        date,
+        amount,
+        category: categorySelect.value || categories[0],
+        project: projectSelect.value || projects[0],
+        status: statusSelect.value || 'pending',
+        note: noteInput.value.trim(),
+        attachments: draftAttachments.map((a) => Object.assign({}, a)),
+        createdAt: editingId
+          ? ((records.find((r) => r.id === editingId) || {}).createdAt || Date.now())
+          : Date.now()
+      };
+
+      if (editingId) {
+        records = records.map((r) => (r.id === editingId ? payload : r));
+        showToast('已更新报销记录');
+      } else {
+        records.push(payload);
+        showToast(`已记入 ¥${fmtMoney(amount)}`);
+      }
+
+      const [y, m] = date.split('-').map(Number);
+      if (y && m && !showAllUnpaidMode) { viewYear = y; viewMonth = m; }
+      savePrefs({ lastCat: payload.category, lastProj: payload.project });
+
+      await saveRecords(records);
+      resetEditState();
+      renderAll();
+    });
+
+    recordListEl.addEventListener('click', async (e) => {
+      const stBtn = e.target.closest('button[data-toggle-st]');
+      if (stBtn) {
+        e.stopPropagation();
+        const id = stBtn.dataset.toggleSt;
+        const rec = records.find((r) => r.id === id);
+        if (!rec) return;
+        const cur = STATUS_MAP[rec.status] ? rec.status : 'pending';
+        rec.status = STATUS_MAP[cur].next;
+        await saveRecords(records);
+        renderAll();
+        showToast(`已标记为「${STATUS_MAP[rec.status].label}」`);
+        return;
+      }
+
+      const attBtn = e.target.closest('[data-view-att]');
+      if (attBtn) {
+        e.stopPropagation();
+        const rec = records.find((r) => r.id === attBtn.dataset.viewAtt);
+        if (rec && Array.isArray(rec.attachments) && rec.attachments.length) {
+          openAttachmentsViewer(rec.attachments, `${rec.category} · ¥${fmtMoney(rec.amount)}`);
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest('button[data-del]');
+      if (delBtn) {
+        e.stopPropagation();
+        const id = delBtn.dataset.del;
+        if (!window.confirm('删除这条报销记录？')) return;
+        records = records.filter((r) => r.id !== id);
+        if (editingId === id) resetEditState();
+        await saveRecords(records);
+        renderAll();
+        showToast('已删除');
+        return;
+      }
+
+      const row = e.target.closest('.rec-row[data-id]');
+      if (row) startEditRecord(row.dataset.id);
+    });
+
+    $('statusFilterGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-filter]');
+      if (!btn) return;
+      statusFilter = btn.dataset.filter;
+      document.querySelectorAll('#statusFilterGroup .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderAll();
+    });
+
+    $('batchStatusBtn').addEventListener('click', async () => {
+      const scoped = getScopedRecords();
+      const pendingList = scoped.filter((r) => (r.status || 'pending') === 'pending');
+      const submittedList = scoped.filter((r) => r.status === 'submitted');
+      if (pendingList.length > 0) {
+        if (window.confirm(`将当前列表中的 ${pendingList.length} 笔「待报销」一键标记为「已提交」？`)) {
+          pendingList.forEach((r) => { r.status = 'submitted'; });
+          await saveRecords(records);
+          renderAll();
+          showToast(`已批量提交 ${pendingList.length} 笔`);
+        }
+      } else if (submittedList.length > 0) {
+        if (window.confirm(`将当前列表中的 ${submittedList.length} 笔「已提交」一键标记为「已到账」？`)) {
+          submittedList.forEach((r) => { r.status = 'paid'; });
+          await saveRecords(records);
+          renderAll();
+          showToast(`已批量到账 ${submittedList.length} 笔`);
+        }
+      } else {
+        showToast('当前没有待流转的记录');
+      }
+    });
+
+    $('prevMonthBtn').addEventListener('click', () => {
+      viewMonth--; if (viewMonth < 1) { viewMonth = 12; viewYear--; }
+      renderAll();
+    });
+    $('nextMonthBtn').addEventListener('click', () => {
+      viewMonth++; if (viewMonth > 12) { viewMonth = 1; viewYear++; }
+      renderAll();
+    });
+    monthLabel.addEventListener('click', () => {
+      showAllUnpaidMode = false;
+      const t = new Date(); viewYear = t.getFullYear(); viewMonth = t.getMonth() + 1;
+      renderAll();
+    });
+    toggleAllMonthBtn.addEventListener('click', () => {
+      showAllUnpaidMode = !showAllUnpaidMode;
+      renderAll();
+    });
+    // --- 商务 PDF 费用报销单预览与导出 ---
+    const pdfModal = $('pdfModal');
+    const pdfPaper = $('pdfPaper');
+    const pdfMonthTitle = $('pdfMonthTitle');
+    let pdfYear = viewYear;
+    let pdfMonth = viewMonth;
+    let pdfStFilter = 'all';
+    let pdfIncludeImages = true;
+
+    function getPdfRecords() {
+      const ymPrefix = pdfYear + '-' + pad2(pdfMonth);
+      return records
+        .filter((r) => String(r.date || '').startsWith(ymPrefix))
+        .filter((r) => pdfStFilter === 'all' ? true : (r.status || 'pending') === pdfStFilter)
+        .sort((a, b) => a.date !== b.date ? a.date.localeCompare(b.date) : (a.createdAt || 0) - (b.createdAt || 0));
+    }
+
+    function renderPdfReport() {
+      pdfMonthTitle.textContent = `${pdfYear}年${pdfMonth}月`;
+      const list = getPdfRecords();
+      let totalAmt = 0;
+      let totalAttCount = 0;
+      const catSums = new Map();
+      const attCards = [];
+
+      const rowsHtml = list.length
+        ? list.map((r, idx) => {
+            const amt = Number(r.amount) || 0;
+            totalAmt += amt;
+            const cat = r.category || '其他费用';
+            catSums.set(cat, (catSums.get(cat) || 0) + amt);
+            const atts = Array.isArray(r.attachments) ? r.attachments : [];
+            totalAttCount += atts.length;
+
+            atts.forEach((att, aIdx) => {
+              const label = `[单据 #${idx + 1}${atts.length > 1 ? '-' + (aIdx + 1) : ''}] ${r.date} · ${cat} · ¥${fmtMoney(amt)}${r.note ? ' · ' + r.note : ''} (${att.name})`;
+              const imgSrc = att.previewUrl || (att.type === 'image' ? att.dataUrl : '');
+              if (imgSrc) {
+                attCards.push(`<div class="exp-att-card"><div class="exp-att-cap">${escapeHtml(label)}</div><img src="${imgSrc}" alt="" /></div>`);
+              } else {
+                attCards.push(`<div class="exp-att-card"><div class="exp-att-cap">${escapeHtml(label)}</div><div style="padding:12px;font-size:12px;color:#555">电子发票 PDF 原件：${escapeHtml(att.name)}（可通过「批量导出当月发票原件」随表提交）</div></div>`);
+              }
+            });
+
+            const stLabel = (STATUS_MAP[r.status] || STATUS_MAP.pending).label;
+            return `
+              <tr>
+                <td class="exp-td" style="text-align:center">${idx + 1}</td>
+                <td class="exp-td" style="text-align:center;white-space:nowrap">${escapeHtml(r.date)}</td>
+                <td class="exp-td" style="text-align:center">${escapeHtml(cat)}</td>
+                <td class="exp-td" style="text-align:center">${escapeHtml(r.project || '日常报销')}</td>
+                <td class="exp-td">${escapeHtml(r.note || '-')}</td>
+                <td class="exp-td" style="text-align:center">${atts.length ? atts.length + '份' : '-'}</td>
+                <td class="exp-td" style="text-align:center">${stLabel}</td>
+                <td class="exp-td" style="text-align:right;font-weight:700;white-space:nowrap">${fmtMoney(amt)}</td>
+              </tr>`;
+          }).join('')
+        : `<tr><td colspan="8" class="exp-td" style="text-align:center;padding:20px;color:#777">该筛选条件下暂无报销记录</td></tr>`;
+
+      const catSummaryStr = Array.from(catSums.entries())
+        .map(([k, v]) => `${escapeHtml(k)}：¥${fmtMoney(v)}`)
+        .join('　|　') || '暂无';
+
+      const attSectionHtml = (pdfIncludeImages && attCards.length)
+        ? `<div class="exp-att-section"><h3 class="exp-att-heading">附：发票与费用凭证清单（共 ${attCards.length} 份）</h3><div class="exp-att-grid">${attCards.join('')}</div></div>`
+        : '';
+
+      const scopeTitle = pdfStFilter === 'pending' ? '（待报销）' : (pdfStFilter === 'submitted' ? '（已提交）' : '');
+
+      pdfPaper.innerHTML = `
+        <table class="exp-table">
+          <thead>
+            <tr><td colspan="8" class="exp-title">${pdfYear}年${pdfMonth}月 费用报销单${scopeTitle}</td></tr>
+            <tr>
+              <td colspan="5" class="exp-meta">分类小计：${catSummaryStr}</td>
+              <td colspan="3" class="exp-meta" style="text-align:right">单据 ${list.length} 笔 / 附件 ${totalAttCount} 份 · 制表：${formatDateStr(new Date())}</td>
+            </tr>
+            <tr>
+              <th class="exp-th" style="width:36px">序号</th>
+              <th class="exp-th" style="width:84px">日期</th>
+              <th class="exp-th" style="width:72px">分类</th>
+              <th class="exp-th" style="width:76px">项目/批次</th>
+              <th class="exp-th">费用事由（备注）</th>
+              <th class="exp-th" style="width:44px">凭证</th>
+              <th class="exp-th" style="width:52px">状态</th>
+              <th class="exp-th" style="width:78px">金额(元)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+            <tr>
+              <td colspan="2" class="exp-sum-label">报销合计（大写）</td>
+              <td colspan="3" class="exp-sum-val">${toChineseRMB(totalAmt)}</td>
+              <td class="exp-sum-label">小写合计</td>
+              <td colspan="2" class="exp-sum-val" style="text-align:right">¥ ${fmtMoney(totalAmt)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="exp-sign-row">
+          <span>报销人：_______________</span>
+          <span>部门审批：_______________</span>
+          <span>财务审核：_______________</span>
+        </div>
+        ${attSectionHtml}`;
+    }
+
+    $('openPdfBtn').addEventListener('click', () => {
+      $('backupModal').classList.remove('open');
+      pdfYear = viewYear; pdfMonth = viewMonth;
+      renderPdfReport();
+      pdfModal.classList.add('open');
+    });
+    $('closePdfBtn').addEventListener('click', () => pdfModal.classList.remove('open'));
+    $('pdfPrevMonthBtn').addEventListener('click', () => {
+      pdfMonth--; if (pdfMonth < 1) { pdfMonth = 12; pdfYear--; }
+      renderPdfReport();
+    });
+    $('pdfNextMonthBtn').addEventListener('click', () => {
+      pdfMonth++; if (pdfMonth > 12) { pdfMonth = 1; pdfYear++; }
+      renderPdfReport();
+    });
+    $('pdfStatusSeg').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-st]');
+      if (!btn) return;
+      pdfStFilter = btn.dataset.st;
+      document.querySelectorAll('#pdfStatusSeg button').forEach((b) => b.classList.toggle('active', b === btn));
+      renderPdfReport();
+    });
+    $('pdfWithImgBtn').addEventListener('click', () => {
+      pdfIncludeImages = true;
+      $('pdfWithImgBtn').classList.add('active'); $('pdfNoImgBtn').classList.remove('active');
+      renderPdfReport();
+    });
+    $('pdfNoImgBtn').addEventListener('click', () => {
+      pdfIncludeImages = false;
+      $('pdfNoImgBtn').classList.add('active'); $('pdfWithImgBtn').classList.remove('active');
+      renderPdfReport();
+    });
+    $('printPdfBtn').addEventListener('click', () => {
+      const prevTitle = document.title;
+      document.title = `${pdfYear}年${pad2(pdfMonth)}月_费用报销单`;
+      const restore = () => { document.title = prevTitle; window.removeEventListener('afterprint', restore); };
+      window.addEventListener('afterprint', restore);
+      window.print();
+      setTimeout(() => { document.title = prevTitle; }, 2500);
+    });
+    // --- 数据菜单：批量导出发票原件 / CSV / JSON 备份与恢复 / 更新 ---
+    const backupModal = $('backupModal');
+    $('openBackupBtn').addEventListener('click', () => backupModal.classList.add('open'));
+    $('closeBackupBtn').addEventListener('click', () => backupModal.classList.remove('open'));
+    backupModal.addEventListener('click', (e) => {
+      if (e.target === backupModal) backupModal.classList.remove('open');
+    });
+
+    function triggerDownload(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a);
+      a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    $('exportInvoicesBtn').addEventListener('click', () => {
+      const scoped = getScopedRecords().sort((a, b) => a.date.localeCompare(b.date));
+      const filesToDl = [];
+      scoped.forEach((r, idx) => {
+        (r.attachments || []).forEach((att, aIdx) => {
+          if (att && att.dataUrl) {
+            const ext = att.type === 'pdf' ? '.pdf' : '.jpg';
+            const cleanCat = String(r.category || '费用').replace(/[\\/:*?"<>|]/g, '');
+            const fname = `${pad2(idx + 1)}${(r.attachments.length > 1) ? '-' + (aIdx + 1) : ''}_${r.date}_${cleanCat}_${r.amount}元${ext}`;
+            filesToDl.push({ fname, dataUrl: att.dataUrl });
+          }
+        });
+      });
+      backupModal.classList.remove('open');
+      if (!filesToDl.length) return showToast('当前列表没有已附加的发票原件');
+      filesToDl.forEach((item, i) => {
+        setTimeout(() => {
+          const url = dataUrlToBlobUrl(item.dataUrl);
+          const a = document.createElement('a');
+          a.href = url; a.download = item.fname;
+          document.body.appendChild(a);
+          a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 3000);
+        }, i * 280);
+      });
+      showToast(`正在按序号导出 ${filesToDl.length} 份发票原件`);
+    });
+
+    $('exportCsvBtn').addEventListener('click', () => {
+      if (!records.length) return showToast('暂无记录');
+      const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
+      const header = ['日期', '费用分类', '项目/批次', '金额(元)', '状态', '凭证份数', '事由备注'];
+      const rows = sorted.map((r) => [
+        r.date,
+        '"' + String(r.category || '').replace(/"/g, '""') + '"',
+        '"' + String(r.project || '日常报销').replace(/"/g, '""') + '"',
+        r.amount,
+        (STATUS_MAP[r.status] || STATUS_MAP.pending).label,
+        (r.attachments || []).length,
+        '"' + String(r.note || '').replace(/"/g, '""') + '"'
+      ].join(','));
+      triggerDownload(`报销明细_${formatDateStr(new Date())}.csv`, '\uFEFF' + [header.join(','), ...rows].join('\r\n'), 'text/csv;charset=utf-8');
+      backupModal.classList.remove('open');
+      showToast('已导出 Excel 表格');
+    });
+
+    $('exportJsonBtn').addEventListener('click', () => {
+      const data = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), categories, projects, records }, null, 2);
+      triggerDownload(`报销记备份_${formatDateStr(new Date())}.json`, data, 'application/json;charset=utf-8');
+      backupModal.classList.remove('open');
+      showToast('已导出完整备份');
+    });
+
+    $('importJsonInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : null);
+        if (!incoming) throw new Error('bad');
+        if (Array.isArray(parsed.categories)) {
+          parsed.categories.forEach((c) => { if (c && !categories.includes(c)) categories.push(c); });
+        }
+        if (Array.isArray(parsed.projects)) {
+          parsed.projects.forEach((p) => { if (p && !projects.includes(p)) projects.push(p); });
+        }
+        savePrefs({ categories, projects });
+        renderSelectOptions();
+
+        const map = new Map(records.map((r) => [r.id, r]));
+        for (const item of incoming) {
+          if (item && item.date && Number(item.amount) > 0) {
+            const id = item.id || ('exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+            map.set(id, Object.assign({ id }, item));
+          }
+        }
+        records = Array.from(map.values());
+        await saveRecords(records);
+        renderAll();
+        backupModal.classList.remove('open');
+        showToast(`已恢复 ${records.length} 笔报销`);
+      } catch (_) { showToast('备份文件格式不正确'); }
+    });
+
+    $('checkUpdateBtn').addEventListener('click', async () => {
+      backupModal.classList.remove('open');
+      if (!navigator.onLine) return showToast('当前处于离线状态，联网后可更新');
+      showToast('正在获取最新版本…');
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.update()));
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        setTimeout(() => location.reload(), 350);
+      } catch (_) { location.reload(); }
+    });
+
+    function applyMobileViewportFix() {
+      const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      if (!hasTouch) return;
+      const minScreen = Math.min(window.screen.width || 9999, window.screen.height || 9999);
+      const isPortraitTouch = window.innerHeight > window.innerWidth && (navigator.maxTouchPoints || 0) >= 2;
+      if (minScreen > 600 && !isPortraitTouch) return;
+
+      const root = document.documentElement;
+      root.classList.remove('vp-clamped', 'vp-zoomed');
+      root.style.removeProperty('--vp-w');
+      document.body.style.zoom = '';
+
+      const lw = root.clientWidth || window.innerWidth;
+      if (lw < 620) return;
+
+      const vv = window.visualViewport;
+      if (vv && vv.width && vv.width < lw * 0.85) {
+        root.style.setProperty('--vp-w', Math.round(vv.width) + 'px');
+        root.classList.add('vp-clamped');
+        window.scrollTo(0, 0);
+      } else {
+        root.classList.add('vp-zoomed');
+        document.body.style.zoom = (lw / 390).toFixed(4);
+      }
+    }
+
+    function setupAppInstall() {
+      const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches)
+        || window.navigator.standalone === true;
+      if (isStandalone) return;
+
+      const installBtn = $('installAppBtn');
+      const guideModal = $('installGuideModal');
+      let deferredPrompt = null;
+      const isAndroid = /Android/i.test(navigator.userAgent)
+        || (('ontouchstart' in window || navigator.maxTouchPoints > 0) && !/iPhone|iPad|iPod/i.test(navigator.userAgent) && Math.min(screen.width, screen.height) <= 600);
+      if (isAndroid) installBtn.classList.remove('hidden');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBtn.textContent = '安装 App';
+        installBtn.classList.remove('hidden');
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        installBtn.classList.add('hidden');
+        showToast('已安装到桌面');
+      });
+      installBtn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice.catch(() => {});
+          deferredPrompt = null;
+        } else {
+          guideModal.classList.add('open');
+        }
+      });
+      $('closeInstallGuideBtn').addEventListener('click', () => guideModal.classList.remove('open'));
+      guideModal.addEventListener('click', (e) => { if (e.target === guideModal) guideModal.classList.remove('open'); });
+      $('copyAppUrlBtn').addEventListener('click', async () => {
+        const url = 'https://liujunting0904-wq.github.io/expense-tracker/';
+        try { await navigator.clipboard.writeText(url); showToast('链接已复制，请去 Edge 或 Chrome 打开'); }
+        catch (_) { showToast(url); }
+        guideModal.classList.remove('open');
+      });
+    }
+
+    async function init() {
+      applyMobileViewportFix();
+      window.addEventListener('orientationchange', () => setTimeout(applyMobileViewportFix, 150));
+      setupAppInstall();
+
+      renderSelectOptions();
+      if (prefs.lastCat && categories.includes(prefs.lastCat)) categorySelect.value = prefs.lastCat;
+      if (prefs.lastProj && projects.includes(prefs.lastProj)) projectSelect.value = prefs.lastProj;
+
+      dateInput.value = getOffsetDateStr(0);
+      syncDatePills();
+
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+      records = await loadRecords();
+      await saveRecords(records);
+      renderAll();
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>
