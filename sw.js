@@ -1,4 +1,4 @@
-const CACHE_NAME = 'expense-tracker-v2';
+const CACHE_NAME = 'expense-tracker-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -8,12 +8,15 @@ const ASSETS = [
   './icon-512.png',
   './pdfjs/pdf.js',
   './pdfjs/pdf.worker.js',
+  './pdfjs/cmaps/Identity-H.bcmap',
+  './pdfjs/cmaps/Identity-V.bcmap',
   './pdfjs/cmaps/Adobe-GB1-UCS2.bcmap',
   './pdfjs/cmaps/Adobe-GB1-0.bcmap',
   './pdfjs/cmaps/UniGB-UCS2-H.bcmap',
   './pdfjs/cmaps/UniGB-UTF16-H.bcmap',
   './pdfjs/cmaps/GBK-EUC-H.bcmap',
-  './pdfjs/cmaps/GBK2K-H.bcmap'
+  './pdfjs/cmaps/GBK2K-H.bcmap',
+  './ocr/jsQR.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -36,7 +39,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  const isStaticLib = /\/pdfjs\//.test(event.request.url);
+  const isStaticLib = /\/(pdfjs|ocr)\//.test(event.request.url);
   if (isStaticLib) {
     // 静态解析引擎库走缓存优先，秒加载且零流量
     event.respondWith(
