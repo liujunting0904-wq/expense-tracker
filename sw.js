@@ -1,5 +1,5 @@
-const CACHE_NAME = 'expense-tracker-v5';
-const CORE_ASSETS = [
+const CACHE_NAME = 'expense-tracker-v6';
+const ASSETS = [
   './',
   './index.html',
   './manifest.json',
@@ -10,7 +10,7 @@ const CORE_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   );
   self.skipWaiting();
 });
@@ -28,41 +28,38 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-
-  const url = event.request.url;
-  const isStaticLib = /\/(pdfjs|ocr)\//.test(url);
-
-  if (isStaticLib) {
-    // PDF.js / CMap / 字体 / 离线 OCR 引擎按需加载，首次使用后永久缓存秒开
-    event.respondWith(
-      caches.match(event.request).then((cached) => {
-        if (cached) return cached;
-        return fetch(event.request).then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
-          }
-          return res;
-        });
-      })
-    );
-    return;
-  }
-
-  // 主界面与核心壳采用 Stale-While-Revalidate：本地缓存 0 毫秒瞬开，同时后台静默刷新缓存
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request, { cache: 'no-cache' })
+    new Promise((resolve) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        caches.match(event.request).then((cached) => {
+          if (cached && !settled) {
+            settled = true;
+            resolve(cached);
+          }
+        });
+      }, 1500);
+
+      fetch(event.request, { cache: 'no-cache' })
         .then((res) => {
+          clearTimeout(timer);
           if (res && res.status === 200) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
           }
-          return res;
+          if (!settled) {
+            settled = true;
+            resolve(res);
+          }
         })
-        .catch(() => cached);
-
-      return cached || networkFetch;
+        .catch(() => {
+          clearTimeout(timer);
+          if (!settled) {
+            settled = true;
+            caches.match(event.request).then((cached) => resolve(cached));
+          }
+        });
     })
   );
 });

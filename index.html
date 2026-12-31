@@ -504,78 +504,22 @@
     .exp-td { border: 1px solid #BFBFBF; padding: 6px 6px; vertical-align: middle; }
     .exp-sum-label { background: #DCE4F2 !important; color: #274B8E !important; font-weight: 700; text-align: center; padding: 8px 6px; border: 1px solid #BFBFBF; white-space: nowrap; }
     .exp-sum-val { font-weight: 700; color: #164A84; padding: 8px 8px; border: 1px solid #BFBFBF; font-size: 13.5px; }
-    .exp-sign-row { display: flex; justify-content: space-between; margin-top: 16px; font-size: 12px; color: #333333; padding: 0 4px; break-inside: avoid; page-break-inside: avoid; }
-    .file-input-sr {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      font-size: 16px;
-      opacity: 0;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      pointer-events: none;
-    }
-    .exp-att-section { margin-top: 20px; border-top: 1.5px dashed #BFBFBF; padding-top: 14px; }
-    .exp-att-section.no-top-border { border-top: none; padding-top: 4px; margin-top: 4px; }
+    .exp-sign-row { display: flex; justify-content: space-between; margin-top: 16px; font-size: 12px; color: #333333; padding: 0 4px; }
+    .exp-att-section { margin-top: 22px; border-top: 1.5px dashed #BFBFBF; padding-top: 14px; }
     .exp-att-heading { font-size: 15px; font-weight: 700; color: #274B8E; margin: 0 0 10px; text-align: center; }
-    .exp-att-grid { display: block; }
-    .exp-page-break { display: none; }
-    .exp-att-card {
-      display: block;
-      border: 1px solid #D1D5DB;
-      border-radius: 6px;
-      padding: 9px 10px;
-      margin-bottom: 12px;
-      background: #FFFFFF;
-      text-align: center;
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-    .exp-att-card:last-child { margin-bottom: 0; }
-    .exp-att-cap { font-size: 11.5px; font-weight: 600; color: #274B8E; margin-bottom: 7px; text-align: left; }
-    .exp-att-card img { display: block; margin: 0 auto; max-width: 100%; max-height: 390px; width: auto; height: auto; object-fit: contain; }
+    .exp-att-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .exp-att-card { border: 1px solid #D1D5DB; border-radius: 6px; padding: 10px; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+    .exp-att-cap { font-size: 11.5px; font-weight: 600; color: #274B8E; margin-bottom: 8px; text-align: left; }
+    .exp-att-card img { max-width: 100%; max-height: 440px; object-fit: contain; }
 
     @media print {
       @page { size: A4 portrait; margin: 11mm; }
-      html, html.vp-clamped, html.vp-zoomed,
-      body, html.vp-clamped body, html.vp-zoomed body {
-        width: auto !important;
-        max-width: none !important;
-        zoom: 1 !important;
-        overflow: visible !important;
-      }
-      body { background: #FFFFFF !important; padding: 0 !important; margin: 0 !important; }
+      html, body { width: auto !important; max-width: none !important; zoom: 1 !important; overflow: visible !important; }
+      body { background: #FFFFFF !important; padding: 0 !important; }
       .app, .sheet-mask, .viewer-mask, .toast, .pdf-topbar, .pdf-hint, .pdf-controls { display: none !important; }
-      .pdf-modal, html.vp-clamped .pdf-modal {
-        position: static !important;
-        display: block !important;
-        width: auto !important;
-        right: auto !important;
-        background: #FFFFFF !important;
-      }
+      .pdf-modal { position: static !important; display: block !important; background: #FFFFFF !important; }
       .pdf-scroll { overflow: visible !important; padding: 0 !important; }
       .pdf-paper { max-width: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }
-      .exp-page-break {
-        display: block !important;
-        height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        border: none !important;
-        break-before: page !important;
-        page-break-before: always !important;
-      }
-      .exp-att-card {
-        display: block !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-        margin: 0 0 6mm 0 !important;
-        padding: 6px 9px !important;
-      }
-      .exp-att-card img {
-        max-width: 100% !important;
-        max-height: 92mm !important;
-        object-fit: contain !important;
-      }
       .exp-th, .exp-meta, .exp-sum-label { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     }
   </style>
@@ -623,14 +567,10 @@
       <div class="inset-group">
         <div class="cell">
           <span class="cell-label">发票 / 凭证</span>
-          <div class="cell-right" style="gap:6px;flex-wrap:wrap">
-            <label class="pill-link" style="cursor:pointer;position:relative">
-              <span>+ PDF 发票</span>
-              <input type="file" id="attachPdfInput" multiple class="file-input-sr" />
-            </label>
-            <label class="pill-link" style="cursor:pointer;position:relative">
-              <span>+ 照片 / 拍照</span>
-              <input type="file" id="attachImgInput" accept="image/*" multiple class="file-input-sr" />
+          <div class="cell-right">
+            <label class="pill-link" style="cursor:pointer">
+              <span>+ 导入发票 PDF / 拍照</span>
+              <input type="file" id="attachInput" accept="application/pdf,.pdf,image/*" multiple class="hidden" />
             </label>
           </div>
         </div>
@@ -760,10 +700,9 @@
           <button type="button" data-st="pending">仅待报销</button>
           <button type="button" data-st="submitted">仅已提交</button>
         </div>
-        <div class="pdf-seg" id="pdfImgModeSeg">
-          <button type="button" class="active" data-imgmode="inline">附发票凭证</button>
-          <button type="button" data-imgmode="newpage">凭证另起页</button>
-          <button type="button" data-imgmode="none">仅报销表</button>
+        <div class="pdf-seg">
+          <button type="button" class="active" id="pdfWithImgBtn">附发票凭证</button>
+          <button type="button" id="pdfNoImgBtn">仅报销表</button>
         </div>
       </div>
       <div class="pdf-paper" id="pdfPaper"></div>
@@ -924,390 +863,72 @@
       });
     }
 
-    async function detectFileKind(file) {
-      try {
-        const buf = new Uint8Array(await file.slice(0, 64).arrayBuffer());
-        for (let i = 0; i <= buf.length - 5; i++) {
-          if (buf[i] === 0x25 && buf[i + 1] === 0x50 && buf[i + 2] === 0x44 && buf[i + 3] === 0x46 && buf[i + 4] === 0x2D) {
-            return 'pdf';
-          }
-        }
-        if (buf.length >= 4) {
-          if (buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) return 'image';
-          if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) return 'image';
-          if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) return 'image';
-          if (buf[0] === 0x42 && buf[1] === 0x4D) return 'image';
-          if (buf.length >= 12 && buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
-              buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50) return 'image';
-          if (buf.length >= 12 && buf[4] === 0x66 && buf[5] === 0x74 && buf[6] === 0x79 && buf[7] === 0x70) return 'image';
-        }
-      } catch (_) {}
-      const t = String(file.type || '').toLowerCase();
-      const n = String(file.name || '').toLowerCase();
-      if (t === 'application/pdf' || /\.pdf($|\?|\.)/i.test(n)) return 'pdf';
-      if (t.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|heic|heif)($|\?)/i.test(n)) return 'image';
-      if (/\.ofd$/i.test(n)) return 'ofd';
-      return 'unknown';
-    }
-
-    function loadImageAndCompress(file) {
+    function compressImageFile(file) {
       return new Promise((resolve) => {
         readFileAsDataURL(file).then((dataUrl) => {
           const img = new Image();
           img.onload = () => {
-            const nw = img.naturalWidth || img.width || 1;
-            const nh = img.naturalHeight || img.height || 1;
-
-            // 存储预览图限制 1280px
-            const storeMax = 1280;
-            let sw = nw, sh = nh;
-            if (sw > storeMax || sh > storeMax) {
-              const r = Math.min(storeMax / sw, storeMax / sh);
-              sw = Math.max(1, Math.round(sw * r));
-              sh = Math.max(1, Math.round(sh * r));
+            const maxSide = 1280;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxSide || h > maxSide) {
+              const ratio = Math.min(maxSide / w, maxSide / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
             }
-            const storeCanvas = document.createElement('canvas');
-            storeCanvas.width = sw; storeCanvas.height = sh;
-            const sctx = storeCanvas.getContext('2d');
-            sctx.fillStyle = '#FFFFFF';
-            sctx.fillRect(0, 0, sw, sh);
-            sctx.drawImage(img, 0, 0, sw, sh);
-            const compressedUrl = storeCanvas.toDataURL('image/jpeg', 0.82);
-
-            // OCR 与二维码扫描用高清图（长边最高 1900px，保留小字细节）
-            const ocrMax = 1900;
-            let ow = nw, oh = nh;
-            if (ow > ocrMax || oh > ocrMax) {
-              const r2 = Math.min(ocrMax / ow, ocrMax / oh);
-              ow = Math.max(1, Math.round(ow * r2));
-              oh = Math.max(1, Math.round(oh * r2));
-            }
-            const ocrCanvas = document.createElement('canvas');
-            ocrCanvas.width = ow; ocrCanvas.height = oh;
-            const octx = ocrCanvas.getContext('2d');
-            octx.fillStyle = '#FFFFFF';
-            octx.fillRect(0, 0, ow, oh);
-            octx.drawImage(img, 0, 0, ow, oh);
-
-            resolve({ compressedUrl, ocrCanvas });
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.8));
           };
-          img.onerror = () => resolve({ compressedUrl: dataUrl, ocrCanvas: null });
+          img.onerror = () => resolve(dataUrl);
           img.src = dataUrl;
-        }).catch(() => resolve({ compressedUrl: '', ocrCanvas: null }));
+        }).catch(() => resolve(''));
       });
     }
 
-    // --- 离线 PDF.js / jsQR 按需异步加载与中国电子发票 / 照片全场景深度识别 ---
-    let pdfJsScriptPromise = null;
-    let pdfWorkerReady = false;
-    let jsQrScriptPromise = null;
-
-    function ensurePdfJsWorker() {
-      if (!window.pdfjsLib || pdfWorkerReady) return Promise.resolve();
-      if (location.protocol === 'file:') {
-        return new Promise((resolve) => {
-          const s = document.createElement('script');
-          s.src = './pdfjs/pdf.worker.js';
-          s.onload = () => { pdfWorkerReady = true; resolve(); };
-          s.onerror = () => { pdfWorkerReady = true; resolve(); };
-          document.head.appendChild(s);
-        });
-      }
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./pdfjs/pdf.worker.js', location.href).href;
-      pdfWorkerReady = true;
-      return Promise.resolve();
+    function tryRenderPdfPreview(pdfDataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const timer = setTimeout(() => resolve(''), 900);
+        img.onload = () => {
+          clearTimeout(timer);
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          if (!w || !h) return resolve('');
+          try {
+            const scale = Math.min(1280 / Math.max(w, h), 2);
+            const cw = Math.round(w * scale);
+            const ch = Math.round(h * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = cw; canvas.height = ch;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, cw, ch);
+            ctx.drawImage(img, 0, 0, cw, ch);
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          } catch (_) { resolve(''); }
+        };
+        img.onerror = () => { clearTimeout(timer); resolve(''); };
+        img.src = pdfDataUrl;
+      });
     }
-
-    function ensurePdfJs() {
-      if (window.pdfjsLib) return ensurePdfJsWorker();
-      if (!pdfJsScriptPromise) {
-        pdfJsScriptPromise = new Promise((resolve, reject) => {
-          const s = document.createElement('script');
-          s.src = new URL('./pdfjs/pdf.js', location.href).href;
-          s.async = true;
-          s.onload = () => window.pdfjsLib ? resolve() : reject(new Error('no pdfjsLib'));
-          s.onerror = () => { pdfJsScriptPromise = null; reject(new Error('pdfjs load fail')); };
-          document.head.appendChild(s);
-        });
+    function guessInvoiceMetaFromFilename(filename) {
+      const base = String(filename || '').replace(/\.[a-z0-9]+$/i, '');
+      const res = { amount: null, date: null, note: '' };
+      const dateMatch = base.match(/(20\d{2})[-年/.](0?[1-9]|1[0-2])[-月/.](0?[1-9]|[12]\d|3[01])/);
+      if (dateMatch) {
+        res.date = `${dateMatch[1]}-${pad2(dateMatch[2])}-${pad2(dateMatch[3])}`;
       }
-      return pdfJsScriptPromise.then(() => ensurePdfJsWorker());
-    }
-
-    function ensureJsQr() {
-      if (typeof window.jsQR === 'function') return Promise.resolve(window.jsQR);
-      if (!jsQrScriptPromise) {
-        jsQrScriptPromise = new Promise((resolve) => {
-          const s = document.createElement('script');
-          s.src = new URL('./ocr/jsQR.js', location.href).href;
-          s.async = true;
-          s.onload = () => resolve(window.jsQR || null);
-          s.onerror = () => { jsQrScriptPromise = null; resolve(null); };
-          document.head.appendChild(s);
-        });
+      const amtMatch = base.match(/(?:[¥￥]|金额|合计|[_-\s])(\d{1,6}(?:\.\d{1,2}))(?:元|$|[_-\s])/)
+        || base.match(/(\d{1,5}\.\d{2})(?:元)?/);
+      if (amtMatch && Number(amtMatch[1]) > 0) {
+        res.amount = Number(amtMatch[1]);
       }
-      return jsQrScriptPromise;
-    }
-
-    function parseChineseRMB(cn) {
-      if (!cn) return null;
-      const map = {
-        '零':0,'〇':0,'壹':1,'贰':2,'貳':2,'叁':3,'参':3,'參':3,'肆':4,'伍':5,
-        '陆':6,'陸':6,'柒':7,'捌':8,'玖':9
-      };
-      const secUnit = { '万': 10000, '萬': 10000, '亿': 100000000, '億': 100000000 };
-      const smallUnit = { '拾': 10, '佰': 100, '仟': 1000 };
-      const s = cn.replace(/\s+/g, '');
-      const yuanIdx = s.search(/[圆元圓块]/);
-
-      let intPart = '', decPart = '';
-      if (yuanIdx >= 0) {
-        intPart = s.slice(0, yuanIdx);
-        decPart = s.slice(yuanIdx + 1);
-      } else if (/[角分]/.test(s)) {
-        decPart = s;
-      } else {
-        return null;
-      }
-
-      let totalInt = 0, section = 0, num = 0, hasValidDigit = false;
-      for (const ch of intPart) {
-        if (ch in map) {
-          num = map[ch];
-          hasValidDigit = true;
-        } else if (ch in smallUnit) {
-          section += (num || 1) * smallUnit[ch];
-          num = 0;
-          hasValidDigit = true;
-        } else if (ch in secUnit) {
-          section = (section + num) * secUnit[ch];
-          totalInt += section;
-          section = 0;
-          num = 0;
-          hasValidDigit = true;
-        }
-      }
-      totalInt += section + num;
-
-      let jiao = 0, fen = 0, pendingDigit = null;
-      for (const ch of decPart) {
-        if (ch in map) {
-          pendingDigit = map[ch];
-          hasValidDigit = true;
-        } else if (ch === '角' && pendingDigit !== null) {
-          jiao = pendingDigit; pendingDigit = null;
-        } else if (ch === '分' && pendingDigit !== null) {
-          fen = pendingDigit; pendingDigit = null;
-        }
-      }
-      if (!hasValidDigit) return null;
-      const res = Math.round((totalInt + jiao * 0.1 + fen * 0.01) * 100) / 100;
-      return (res > 0 && res < 10000000) ? res : null;
-    }
-
-    function extractInvoiceFieldsFromLines(lines, fullText, filename, qrHint, isOcr) {
-      const result = { amount: null, date: null, category: null, note: '', isOfficialInvoice: false };
-      if (qrHint && qrHint.isOfficial) result.isOfficialInvoice = true;
-      if (qrHint && qrHint.date) result.date = qrHint.date;
-
-      const rawLines = (Array.isArray(lines) && lines.length)
-        ? lines
-        : String(fullText || '').split(/\r?\n/);
-
-      const normLines = rawLines.map((l) => String(l || '')
-        .replace(/[￥Ұ]/g, '¥')
-        .replace(/[（【［]/g, '(').replace(/[）】］]/g, ')')
-        .replace(/：/g, ':')
-        .replace(/([\u4e00-\u9fa5])\s+(?=[\u4e00-\u9fa5])/g, '$1')
-        .replace(/(\d),(\d{3})(?!\d)/g, '$1$2')
-        .replace(/(\d)\s*[.·。]\s*(\d{2})(?!\d)/g, '$1.$2')
-        .trim()
-      ).filter(Boolean);
-      const normAll = normLines.join('\n');
-
-      if (/发票|价税合计|税额|税务局|铁路电子客票|航空运输|财政票据|医疗收费/.test(normAll)) {
-        result.isOfficialInvoice = true;
-      }
-
-      // 1. 提取开票日期 / 乘车日期 / 支付时间
-      if (!result.date) {
-        const dm = normAll.match(/(?:开票日期|乘车日期|行程日期|填开日期|支付时间|交易时间|付款时间|日期|时间)[:\s]*(20\d{2})\s*[年\-/.]\s*(1[0-2]|0?[1-9])\s*[月\-/.]\s*(3[01]|[12]\d|0?[1-9])(?!\d)\s*日?/)
-          || normAll.match(/(20\d{2})\s*年\s*(1[0-2]|0?[1-9])\s*月\s*(3[01]|[12]\d|0?[1-9])(?!\d)\s*日?/)
-          || normAll.match(/\b(20\d{2})[-/.](1[0-2]|0[1-9])[-/.](3[01]|[12]\d|0[1-9])\b/);
-        if (dm) result.date = `${dm[1]}-${pad2(dm[2])}-${pad2(dm[3])}`;
-      }
-
-      // 构造剔除日期、时间与长串编号后的安全金额扫描文本，防止 2026.12.21 中的 12.21 被误当成金额
-      const cleanForMoney = (s) => s
-        .replace(/20\d{2}\s*[年\-/.]\s*\d{1,2}\s*[月\-/.]\s*\d{1,2}\s*日?/g, ' ')
-        .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
-        .replace(/\b\d{8,}\b/g, ' ');
-      const safeLines = normLines.map(cleanForMoney);
-      const safeAll = safeLines.join('\n');
-
-      // 收集全票所有合法两位小数金额，用于「不含税金额 + 税额 = 价税合计」数学等式校验
-      const allTwoDec = Array.from(new Set(
-        [...safeAll.matchAll(/(?:^|[^\d.])(\d{1,7}\.\d{2})(?!\d)/g)]
-          .map((m) => Number(m[1]))
-          .filter((v) => v > 0 && v < 5000000)
-      )).sort((a, b) => a - b);
-
-      let eqTotal = null;
-      for (let i = 0; i < allTwoDec.length; i++) {
-        const net = allTwoDec[i];
-        if (net < 0.5) continue;
-        for (let j = 0; j < allTwoDec.length; j++) {
-          const tax = allTwoDec[j];
-          if (tax <= 0 || tax > net * 0.22) continue;
-          const sum = Math.round((net + tax) * 100) / 100;
-          for (let k = i + 1; k < allTwoDec.length; k++) {
-            if (Math.abs(allTwoDec[k] - sum) <= 0.011) {
-              if (!eqTotal || allTwoDec[k] > eqTotal) eqTotal = allTwoDec[k];
-            }
-          }
-        }
-      }
-
-      // 引擎 A: 同行及跨行「(小写)」或「价税合计」后的金额（兼容 OCR 将 ¥ 识为 Y 或无货币符号）
-      let xiaoxieVal = null;
-      for (let idx = 0; idx < safeLines.length; idx++) {
-        const line = safeLines[idx];
-        if (/小写|价税合计|价税合|税合计/.test(line)) {
-          const afterSmall = line.match(/小写\s*\)?\s*[:\-]?\s*[¥Y]?\s*(\d{1,7}\.\d{1,2})/);
-          if (afterSmall && Number(afterSmall[1]) > 0) {
-            xiaoxieVal = Number(afterSmall[1]);
-            break;
-          }
-          const lineNums = [...line.matchAll(/(?:[¥Y]\s*)?(\d{1,7}\.\d{2})(?!\d)/g)].map((m) => Number(m[1])).filter((v) => v > 0);
-          if (lineNums.length) {
-            xiaoxieVal = Math.max(...lineNums);
-            break;
-          }
-          // 套打错行或 OCR 换行：检查紧邻下一行与上一行
-          for (const nearIdx of [idx + 1, idx - 1]) {
-            if (nearIdx >= 0 && nearIdx < safeLines.length) {
-              const nearNums = [...safeLines[nearIdx].matchAll(/(?:[¥Y]\s*)?(\d{1,7}\.\d{2})(?!\d)/g)]
-                .map((m) => Number(m[1])).filter((v) => v > 0);
-              if (nearNums.length) { xiaoxieVal = Math.max(...nearNums); break; }
-            }
-          }
-          if (xiaoxieVal) break;
-        }
-      }
-
-      // 引擎 B: 汉字金融大写金额精确反解（标准大写字头，避免误匹配日常词语）
-      let cnVal = null;
-      const cnMatches = [...normAll.matchAll(/([零〇壹贰貳叁参參肆伍陆陸柒捌玖拾佰仟万萬亿億]{1,}[圆元圓][零〇壹贰貳叁参參肆伍陆陸柒捌玖角分整正]*|[零〇壹贰貳叁参參肆伍陆陸柒捌玖][角分][零〇壹贰貳叁参參肆伍陆陸柒捌玖角分整正]*)/g)];
-      for (const cm of cnMatches) {
-        const v = parseChineseRMB(cm[1]);
-        if (v && (!cnVal || v > cnVal)) cnVal = v;
-      }
-
-      // 交叉仲裁 引擎 A / B / 数学等式 / 二维码参考值
-      const qrAmt = (qrHint && qrHint.amount > 0) ? Number(qrHint.amount) : null;
-      if (xiaoxieVal && cnVal) {
-        if (Math.abs(xiaoxieVal - cnVal) <= 0.011) {
-          result.amount = xiaoxieVal;
-        } else if (eqTotal && Math.abs(xiaoxieVal - eqTotal) <= 0.011) {
-          result.amount = xiaoxieVal;
-        } else if (eqTotal && Math.abs(cnVal - eqTotal) <= 0.011) {
-          result.amount = cnVal;
-        } else if (qrAmt && xiaoxieVal >= qrAmt - 0.01 && xiaoxieVal <= qrAmt * 1.16) {
-          result.amount = xiaoxieVal;
-        } else if (qrAmt && cnVal >= qrAmt - 0.01 && cnVal <= qrAmt * 1.16) {
-          result.amount = cnVal;
-        } else {
-          result.amount = isOcr ? xiaoxieVal : cnVal;
-        }
-      } else if (xiaoxieVal || cnVal) {
-        result.amount = xiaoxieVal || cnVal;
-      } else if (eqTotal && result.isOfficialInvoice) {
-        result.amount = eqTotal;
-      }
-
-      // 引擎 C: 12306 铁路电子客票 / 航空行程单 / 财政医疗票据 / 定额发票
-      if (!result.amount) {
-        if (/铁路电子客票|限乘当日当次车|[一二]等座|商务座|硬卧|软卧|无座/.test(normAll)) {
-          const rm = safeAll.match(/票价[:\s]*[¥Y]?\s*(\d{1,5}(?:\.\d{1,2})?)/)
-            || safeAll.match(/¥\s*(\d{1,5}(?:\.\d{1,2}))\s*元?/)
-            || safeAll.match(/(\d{1,5}\.\d{1,2})\s*元/);
-          if (rm && Number(rm[1]) > 0) result.amount = Number(rm[1]);
-        } else if (/航空运输|电子客票行程单|民航发展基金|燃油附加费/.test(normAll)) {
-          const am = safeAll.match(/(?:CNY|RMB)\s*(\d{1,6}(?:\.\d{1,2}))/gi);
-          if (am && am.length) {
-            const vals = am.map((s) => Number(s.replace(/[^\d.]/g, ''))).filter((v) => v > 0);
-            if (vals.length) result.amount = Math.max(...vals);
-          }
-        }
-      }
-
-      // 引擎 D: 照片 / 机打小票 / 打车外卖订单截图 / 微信支付宝账单详情（优先提取优惠后「实付/支付金额」）
-      if (!result.amount) {
-        const actualPayRe = /(?:实付款?|实付金额|实收金额?|支付金额|应付金额)\s*[:\-]?\s*[¥Y]?\s*-?\s*(\d{1,6}\.\d{1,2})(?!\d)/g;
-        const actualVals = [...safeAll.matchAll(actualPayRe)].map((m) => Number(m[1])).filter((v) => v > 0);
-        if (actualVals.length) {
-          result.amount = actualVals[actualVals.length - 1];
-        } else {
-          const kwRe = /(?:订单金额|账单金额|消费金额|总金额|小写金额|合计金额|车费合计|费用合计|本单金额|总计|总价|合计|票价|金额)\s*[:\-]?\s*[¥Y]?\s*-?\s*(\d{1,6}\.\d{1,2})(?!\d)/g;
-          const kwVals = [...safeAll.matchAll(kwRe)].map((m) => Number(m[1])).filter((v) => v > 0);
-          if (kwVals.length) result.amount = Math.max(...kwVals);
-        }
-      }
-      if (!result.amount && /支付成功|交易成功|付款成功|账单详情|支付时间|转账时间|商户全称|当前状态|收款方/.test(normAll)) {
-        const payMatches = [...safeAll.matchAll(/(?:^|\n)\s*(?:[¥Y]\s*-?|-\s*[¥Y]?)\s*(\d{1,6}\.\d{2})(?:\s*元)?(?=\s*(?:\n|$))/g)]
-          .map((m) => Number(m[1])).filter((v) => v > 0);
-        if (payMatches.length) result.amount = payMatches[0];
-      }
-
-      // 引擎 E: 二维码金额智能联动（若二维码为不含税金额，自动匹配票面上含税价税合计）
-      if (!result.amount && qrAmt) {
-        const taxedCandidates = allTwoDec.filter((v) => v >= qrAmt - 0.01 && v <= qrAmt * 1.15);
-        result.amount = taxedCandidates.length ? Math.max(...taxedCandidates) : qrAmt;
-      }
-
-      // 引擎 F: 全图显式带 ¥ / CNY / RMB 或 "xx.xx元" 的合法金额最大值
-      if (!result.amount) {
-        const yenMatches = [...safeAll.matchAll(/(?:¥|CNY|RMB)\s*-?\s*(\d{1,6}(?:\.\d{1,2}))(?!\d)/gi)]
-          .map((m) => Number(m[1]))
-          .filter((v) => v > 0 && v < 5000000);
-        if (yenMatches.length) {
-          result.amount = Math.max(...yenMatches);
-        } else {
-          const yuanMatches = [...safeAll.matchAll(/(?:^|[^\d.])(\d{1,6}\.\d{1,2})\s*元/g)]
-            .map((m) => Number(m[1]))
-            .filter((v) => v > 0 && v < 5000000);
-          if (yuanMatches.length) result.amount = Math.max(...yuanMatches);
-          else if (eqTotal) result.amount = eqTotal;
-        }
-      }
-
-      // 3. 智能识别税收分类编码 *类别*项目名称 / 商户名 并匹配费用分类与备注
-      const itemMatch = normAll.match(/\*([^*,\s]{2,16})\*([^\s¥\d]{1,22})/);
-      const itemTag = itemMatch ? `${itemMatch[1]}·${itemMatch[2]}` : '';
-      const probe = itemTag + ' ' + normAll.slice(0, 900) + ' ' + String(filename || '');
-      if (/运输|客运|交通|打车|网约车|出行|滴滴|高德|曹操|T3|享道|众车|出租汽?车|的士|铁路|高铁|火车|12306|航空|机票|携程|通行费|ETC|停车|加油|石化|石油|充电/.test(probe)) result.category = '交通打车';
-      else if (/餐饮|餐费|饮食|食品|美食|咖啡|瑞幸|星巴克|茶饮|奈雪|喜茶|麦当劳|肯德基|美团外卖|饿了么|饭店|酒楼|火锅/.test(probe)) result.category = '餐饮招待';
-      else if (/住宿|酒店|宾馆|客房|民宿|华住|如家|亚朵|全季|锦江|万豪|希尔顿/.test(probe)) result.category = '差旅住宿';
-      else if (/通信|电信|移动|联通|广电|宽带|话费|快递|收派|物流|顺丰|京东快递|邮政|圆通|中通|韵达|申通|菜鸟/.test(probe)) result.category = '通讯快递';
-      else if (/办公|文具|耗材|打印|复印|软件|技术服务|云服务|电脑|数码|配件|图书|京东|天猫|淘宝|日用/.test(probe)) result.category = '办公采购';
-
-      if (itemMatch) result.note = `${itemMatch[1]}·${itemMatch[2]}`;
-      else if (/铁路电子客票/.test(normAll)) result.note = '高铁/火车票';
-      else if (/航空运输|电子客票行程单/.test(normAll)) result.note = '机票行程单';
-
-      // 引擎 G: 文件名兜底
-      if (!result.amount || !result.date) {
-        const base = String(filename || '').replace(/\.[a-z0-9]+$/i, '');
-        if (!result.date) {
-          const fdm = base.match(/(20\d{2})[-年/.](0?[1-9]|1[0-2])[-月/.](0?[1-9]|[12]\d|3[01])/);
-          if (fdm) result.date = `${fdm[1]}-${pad2(fdm[2])}-${pad2(fdm[3])}`;
-        }
-        if (!result.amount) {
-          const cleanBase = cleanForMoney(base);
-          const fam = cleanBase.match(/(?:[¥￥]|金额|合计|[_-\s])(\d{1,6}\.\d{1,2})(?:元|$|[_-\s])/) || cleanBase.match(/(?:^|[^\d])(\d{1,5}\.\d{2})(?!\d)/);
-          if (fam && Number(fam[1]) > 0) result.amount = Number(fam[1]);
-        }
-      }
-      return result;
+      return res;
     }
 
     const prefs = loadPrefs();
@@ -1532,82 +1153,15 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function parseDataUrlBytes(dataUrl, fallbackMime) {
-      const parts = String(dataUrl || '').split(',');
-      const mime = ((parts[0] || '').match(/:(.*?);/) || [])[1] || fallbackMime || 'application/octet-stream';
-      const bin = atob(parts[1] || '');
-      const arr = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      return { arr, mime };
-    }
-
     function dataUrlToBlobUrl(dataUrl) {
       try {
-        const { arr, mime } = parseDataUrlBytes(dataUrl);
+        const parts = dataUrl.split(',');
+        const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'application/octet-stream';
+        const bin = atob(parts[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
         return URL.createObjectURL(new Blob([arr], { type: mime }));
       } catch (_) { return dataUrl; }
-    }
-
-    async function shareOrSaveSingleFile(dataUrl, filename, isPdf) {
-      try {
-        const fallbackMime = isPdf ? 'application/pdf' : 'image/jpeg';
-        const { arr, mime } = parseDataUrlBytes(dataUrl, fallbackMime);
-        const safeName = filename || (isPdf ? '电子发票.pdf' : '凭证.jpg');
-
-        // 手机端优先调用系统原生分享面板（存储到文件 / 发微信 / 其他应用打开），留在当前页零白屏
-        if (navigator.share && navigator.canShare && typeof File === 'function') {
-          const fileObj = new File([arr], safeName, { type: mime });
-          if (navigator.canShare({ files: [fileObj] })) {
-            await navigator.share({ files: [fileObj], title: safeName });
-            return;
-          }
-        }
-
-        // 桌面端或不支持文件分享的浏览器：新标签页打开/下载并延长 Blob 存活期防止白屏
-        const blobUrl = URL.createObjectURL(new Blob([arr], { type: mime }));
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = safeName;
-        a.target = '_blank';
-        a.rel = 'noopener';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-        showToast('导出失败，请重试');
-      }
-    }
-
-    async function renderPdfPreviewOnDemand(dataUrl) {
-      try {
-        await ensurePdfJs();
-        const { arr } = parseDataUrlBytes(dataUrl, 'application/pdf');
-        const cMapBase = new URL('./pdfjs/cmaps/', location.href).href;
-        const fontBase = new URL('./pdfjs/standard_fonts/', location.href).href;
-        const pdf = await window.pdfjsLib.getDocument({
-          data: arr,
-          cMapUrl: cMapBase,
-          cMapPacked: true,
-          standardFontDataUrl: fontBase,
-          useSystemFonts: true
-        }).promise;
-        const page = await pdf.getPage(1);
-        const vp1 = page.getViewport({ scale: 1 });
-        const scale = Math.min(1280 / Math.max(vp1.width, vp1.height, 1), 2.2);
-        const vp = page.getViewport({ scale });
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(vp.width));
-        canvas.height = Math.max(1, Math.round(vp.height));
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport: vp }).promise;
-        return canvas.toDataURL('image/jpeg', 0.84);
-      } catch (_) {
-        return '';
-      }
     }
 
     function openAttachmentsViewer(atts, title) {
@@ -1617,40 +1171,30 @@
         const isPdf = att.type === 'pdf';
         const previewHtml = att.previewUrl
           ? `<img src="${att.previewUrl}" alt="${escapeHtml(att.name)}" />`
-          : (!isPdf && att.dataUrl
-              ? `<img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" />`
-              : `<div id="pdfLazyBox_${idx}" style="padding:20px;color:var(--sub);font-size:13px">正在渲染 PDF 发票票面…</div>`);
+          : (!isPdf && att.dataUrl ? `<img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" />` : `<div style="padding:18px;color:var(--sub);font-size:13px">PDF 电子发票原件：${escapeHtml(att.name)}</div>`);
         return `
           <div class="viewer-item">
             ${previewHtml}
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12.5px">
-              <span style="color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58%">${escapeHtml(att.name)}</span>
-              <button type="button" class="pill-link" data-dl-idx="${idx}">${isPdf ? '保存 / 分享原 PDF' : '保存 / 分享图片'}</button>
+              <span style="color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%">${escapeHtml(att.name)}</span>
+              <button type="button" class="pill-link" data-dl-idx="${idx}">${isPdf ? '打开 / 下载原发票 PDF' : '保存图片'}</button>
             </div>
           </div>`;
       }).join('');
-
-      // 若旧记录中的 PDF 尚未缓存预览图，打开弹窗时自动在页内渲染高清票面
-      atts.forEach(async (att, idx) => {
-        if (att && att.type === 'pdf' && !att.previewUrl && att.dataUrl) {
-          const box = document.getElementById(`pdfLazyBox_${idx}`);
-          const url = await renderPdfPreviewOnDemand(att.dataUrl);
-          if (url) {
-            att.previewUrl = url;
-            saveRecords(records).catch(() => {});
-            if (box) box.outerHTML = `<img src="${url}" alt="${escapeHtml(att.name)}" />`;
-          } else if (box) {
-            box.textContent = `PDF 电子发票原件：${att.name}`;
-          }
-        }
-      });
 
       $('viewerContent').onclick = (e) => {
         const btn = e.target.closest('button[data-dl-idx]');
         if (!btn) return;
         const att = atts[Number(btn.dataset.dlIdx)];
         if (!att || !att.dataUrl) return;
-        shareOrSaveSingleFile(att.dataUrl, att.name, att.type === 'pdf');
+        const blobUrl = dataUrlToBlobUrl(att.dataUrl);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = att.name || (att.type === 'pdf' ? '电子发票.pdf' : '凭证.jpg');
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
       };
       modal.classList.add('open');
     }
@@ -1660,456 +1204,45 @@
       if (e.target === $('viewerModal')) $('viewerModal').classList.remove('open');
     });
 
-    function parseInvoiceQrString(raw) {
-      const s = String(raw || '').trim();
-      if (!s) return null;
-      // 1. 国家税务总局标准发票二维码: 01,发票种类,发票代码,发票号码,金额,YYYYMMDD,...
-      const parts = s.split(',');
-      if (parts.length >= 6 && /^0[1-9]$/.test(parts[0])) {
-        const amt = Number(parts[4]);
-        const dtRaw = (parts[5] || '').trim();
-        const date = /^20\d{6}$/.test(dtRaw)
-          ? `${dtRaw.slice(0, 4)}-${dtRaw.slice(4, 6)}-${dtRaw.slice(6, 8)}`
-          : null;
-        if ((amt > 0 && amt < 10000000) || date) {
-          return { amount: amt > 0 ? amt : null, date, isOfficial: true };
-        }
-      }
-      // 2. 部分地区电子票据/税务查验 URL 型二维码参数
-      if (/^https?:\/\//i.test(s)) {
-        const am = s.match(/[?&](?:je|amount|total|jshj|money)=([0-9]+(?:\.[0-9]{1,2})?)/i);
-        const dm = s.match(/[?&](?:kprq|date|time)=(20\d{2})[-/]?([01]\d)[-/]?([0-3]\d)/i);
-        if (am || dm) {
-          return {
-            amount: am && Number(am[1]) > 0 ? Number(am[1]) : null,
-            date: dm ? `${dm[1]}-${dm[2]}-${dm[3]}` : null,
-            isOfficial: /chinatax|tax|fapiao|einvoice|pj|财政/i.test(s)
-          };
-        }
-      }
-      return null;
-    }
-
-    async function scanInvoiceQrFromCanvas(canvas) {
-      if (!canvas || !canvas.width || !canvas.height) return null;
-      await ensureJsQr();
-      const cw = canvas.width, ch = canvas.height;
-
-      // 优先使用全平台离线 jsQR（兼容 iPhone Safari / 小米安卓 / 微信等所有浏览器）
-      if (typeof window.jsQR === 'function') {
-        // 先裁剪左上角（国税发票标准位）与右上角（财政医疗票据常见位）原分辨率扫描，再缩放扫全图
-        const regions = [
-          { sx: 0, sy: 0, sw: Math.round(cw * 0.42), sh: Math.round(ch * 0.44), maxSide: 720 },
-          { sx: Math.round(cw * 0.58), sy: 0, sw: Math.round(cw * 0.42), sh: Math.round(ch * 0.44), maxSide: 720 },
-          { sx: 0, sy: 0, sw: cw, sh: ch, maxSide: 960 }
-        ];
-        const tmp = document.createElement('canvas');
-        const tctx = tmp.getContext('2d', { willReadFrequently: true });
-        for (const rg of regions) {
-          if (rg.sw < 24 || rg.sh < 24) continue;
-          const ratio = Math.min(1, rg.maxSide / Math.max(rg.sw, rg.sh));
-          const tw = Math.max(24, Math.round(rg.sw * ratio));
-          const th = Math.max(24, Math.round(rg.sh * ratio));
-          tmp.width = tw; tmp.height = th;
-          tctx.fillStyle = '#FFFFFF';
-          tctx.fillRect(0, 0, tw, th);
-          tctx.drawImage(canvas, rg.sx, rg.sy, rg.sw, rg.sh, 0, 0, tw, th);
-          try {
-            const imgData = tctx.getImageData(0, 0, tw, th);
-            const hit = window.jsQR(imgData.data, tw, th, { inversionAttempts: 'dontInvert' });
-            if (hit && hit.data) {
-              const parsed = parseInvoiceQrString(hit.data);
-              if (parsed) return parsed;
-            }
-          } catch (_) {}
-        }
-      }
-
-      // 备用：浏览器原生 BarcodeDetector
-      if ('BarcodeDetector' in window) {
-        try {
-          const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-          const codes = await detector.detect(canvas);
-          for (const c of (codes || [])) {
-            const parsed = parseInvoiceQrString(c.rawValue);
-            if (parsed) return parsed;
-          }
-        } catch (_) {}
-      }
-      return null;
-    }
-
-    // --- 离线 Tesseract.js OCR 懒加载单例与去发票红章图像增强 ---
-    let tesseractScriptPromise = null;
-    let ocrWorkerPromise = null;
-
-    function loadTesseractScript() {
-      if (window.Tesseract) return Promise.resolve(window.Tesseract);
-      if (tesseractScriptPromise) return tesseractScriptPromise;
-      tesseractScriptPromise = new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = new URL('./ocr/tesseract.min.js', location.href).href;
-        s.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('no Tesseract'));
-        s.onerror = () => { tesseractScriptPromise = null; reject(new Error('ocr load fail')); };
-        document.head.appendChild(s);
-      });
-      return tesseractScriptPromise;
-    }
-
-    async function getOcrWorker() {
-      if (ocrWorkerPromise) return ocrWorkerPromise;
-      ocrWorkerPromise = (async () => {
-        const T = await loadTesseractScript();
-        const ocrBase = new URL('./ocr', location.href).href;
-        try {
-          return await T.createWorker('chi_sim+eng', 1, {
-            workerPath: ocrBase + '/worker.min.js',
-            corePath: ocrBase,
-            langPath: ocrBase,
-            workerBlobURL: false,
-            gzip: true
-          });
-        } catch (_) {
-          return await T.createWorker('chi_sim+eng', 1, {
-            workerPath: ocrBase + '/worker.min.js',
-            corePath: ocrBase,
-            langPath: ocrBase,
-            workerBlobURL: true,
-            gzip: true
-          });
-        }
-      })();
-      try {
-        return await ocrWorkerPromise;
-      } catch (err) {
-        ocrWorkerPromise = null;
-        throw err;
-      }
-    }
-
-    function buildOcrEnhancedCanvas(srcCanvas) {
-      const sw = srcCanvas.width || 1, sh = srcCanvas.height || 1;
-      const maxLong = Math.max(sw, sh);
-      // 小截图适度放大提升小字识别率，超大图限制在 1680px 保证手机端速度
-      let scale = 1;
-      if (maxLong < 900) scale = Math.min(1.75, 1200 / maxLong);
-      else if (maxLong > 1680) scale = 1680 / maxLong;
-
-      const tw = Math.max(1, Math.round(sw * scale));
-      const th = Math.max(1, Math.round(sh * scale));
-      const out = document.createElement('canvas');
-      out.width = tw; out.height = th;
-      const ctx = out.getContext('2d', { willReadFrequently: true });
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, tw, th);
-      ctx.drawImage(srcCanvas, 0, 0, tw, th);
-
-      try {
-        const imgData = ctx.getImageData(0, 0, tw, th);
-        const d = imgData.data;
-        // 滤除发票红色印章/红褐框线干扰，保留黑色/深蓝印刷字并增强对比度
-        for (let i = 0; i < d.length; i += 4) {
-          const r = d[i], g = d[i + 1], b = d[i + 2];
-          let gray;
-          if (r > 130 && (r - g) > 38 && (r - b) > 38) {
-            gray = 248;
-          } else {
-            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-            gray = lum < 190 ? Math.max(0, Math.round((lum - 128) * 1.28 + 120)) : Math.min(255, Math.round(lum * 1.05));
-          }
-          d[i] = d[i + 1] = d[i + 2] = gray;
-        }
-        ctx.putImageData(imgData, 0, 0);
-      } catch (_) {}
-      return out;
-    }
-
-    async function runOfflineOcrOnCanvas(canvas) {
-      if (!canvas) return [];
-      try {
-        const worker = await getOcrWorker();
-        const enhanced = buildOcrEnhancedCanvas(canvas);
-        const ret = await worker.recognize(enhanced);
-        const data = (ret && ret.data) || {};
-        if (Array.isArray(data.lines) && data.lines.length) {
-          return data.lines.map((l) => String(l.text || '').trim()).filter(Boolean);
-        }
-        return String(data.text || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-      } catch (_) {
-        return [];
-      }
-    }
-
-    async function parsePdfInvoiceOffline(file) {
-      const fallback = extractInvoiceFieldsFromLines([], '', file.name, null, false);
-      try {
-        await ensurePdfJs();
-        if (!window.pdfjsLib) return { previewUrl: '', meta: fallback };
-        const buf = await file.arrayBuffer();
-        const cMapBase = new URL('./pdfjs/cmaps/', location.href).href;
-        const fontBase = new URL('./pdfjs/standard_fonts/', location.href).href;
-        const loadingTask = window.pdfjsLib.getDocument({
-          data: new Uint8Array(buf),
-          cMapUrl: cMapBase,
-          cMapPacked: true,
-          standardFontDataUrl: fontBase,
-          useSystemFonts: true
-        });
-        const pdf = await loadingTask.promise;
-        const allLines = [];
-        let previewUrl = '';
-        let page1Canvas = null;
-
-        const pageCount = Math.min(pdf.numPages || 1, 3);
-        for (let p = 1; p <= pageCount; p++) {
-          const page = await pdf.getPage(p);
-          try {
-            const tc = await page.getTextContent();
-            const rows = [];
-            for (const item of (tc.items || [])) {
-              const str = String(item.str || '').replace(/\u0000/g, '');
-              if (!str.trim()) continue;
-              const tr = item.transform || [1, 0, 0, 1, 0, 0];
-              const x = tr[4] || 0;
-              const y = tr[5] || 0;
-              const fontH = Math.max(Math.hypot(tr[0] || 0, tr[1] || 0), Math.hypot(tr[2] || 0, tr[3] || 0), item.height || 0, 8);
-              const w = (item.width && item.width > 0.5)
-                ? item.width
-                : (str.length * fontH * (/^[\x00-\x7f]+$/.test(str) ? 0.55 : 0.95));
-              const tol = Math.max(5.5, fontH * 0.55);
-              let bucket = rows.find((r) => Math.abs(r.y - y) <= tol);
-              if (!bucket) { bucket = { y, items: [] }; rows.push(bucket); }
-              bucket.items.push({ x, w, fontH, str });
-            }
-            rows.sort((a, b) => b.y - a.y);
-            for (const r of rows) {
-              r.items.sort((a, b) => a.x - b.x);
-              let lineStr = '';
-              let prevEnd = null;
-              let prevStr = '';
-              for (const it of r.items) {
-                if (prevEnd !== null) {
-                  const gap = it.x - prevEnd;
-                  const isContiguousNum = /[¥￥\d.]$/.test(prevStr) && /^[\d.]/.test(it.str) && gap <= it.fontH * 0.65;
-                  if (!isContiguousNum && gap > Math.max(4.5, it.fontH * 0.38)) {
-                    lineStr += ' ';
-                  }
-                }
-                lineStr += it.str;
-                prevEnd = it.x + (it.w || 0);
-                prevStr = it.str;
-              }
-              allLines.push(lineStr);
-            }
-          } catch (_) {}
-
-          if (p === 1) {
-            try {
-              const vp1 = page.getViewport({ scale: 1 });
-              const hiScale = Math.min(1650 / Math.max(vp1.width, vp1.height, 1), 2.5);
-              const vp = page.getViewport({ scale: hiScale });
-              const canvas = document.createElement('canvas');
-              canvas.width = Math.max(1, Math.round(vp.width));
-              canvas.height = Math.max(1, Math.round(vp.height));
-              const ctx = canvas.getContext('2d');
-              ctx.fillStyle = '#FFFFFF';
-              ctx.fillRect(0, 0, canvas.width, canvas.height);
-              await page.render({ canvasContext: ctx, viewport: vp }).promise;
-              page1Canvas = canvas;
-
-              // 生成适度尺寸的票面预览图用于存档与打印
-              const pvMax = 1280;
-              if (canvas.width > pvMax || canvas.height > pvMax) {
-                const pr = Math.min(pvMax / canvas.width, pvMax / canvas.height);
-                const pvc = document.createElement('canvas');
-                pvc.width = Math.round(canvas.width * pr);
-                pvc.height = Math.round(canvas.height * pr);
-                const pctx = pvc.getContext('2d');
-                pctx.fillStyle = '#FFFFFF';
-                pctx.fillRect(0, 0, pvc.width, pvc.height);
-                pctx.drawImage(canvas, 0, 0, pvc.width, pvc.height);
-                previewUrl = pvc.toDataURL('image/jpeg', 0.84);
-              } else {
-                previewUrl = canvas.toDataURL('image/jpeg', 0.84);
-              }
-            } catch (_) {}
-          }
-        }
-
-        // 跨平台扫描票面二维码（校验开票日期与候选金额）
-        const qrHint = page1Canvas ? await scanInvoiceQrFromCanvas(page1Canvas) : null;
-        let meta = extractInvoiceFieldsFromLines(allLines, allLines.join('\n'), file.name, qrHint, false);
-
-        // 若特殊 PDF 发票无文本层、文字全转曲或私有乱码字体未能提取到金额，自动无缝启用离线 OCR 识别票面
-        if (!meta.amount && page1Canvas) {
-          showToast('正在深度识别扫描版/特殊字体 PDF 发票…');
-          const ocrLines = await runOfflineOcrOnCanvas(page1Canvas);
-          if (ocrLines.length) {
-            const ocrMeta = extractInvoiceFieldsFromLines(ocrLines, ocrLines.join('\n'), file.name, qrHint, true);
-            meta = {
-              amount: ocrMeta.amount || meta.amount,
-              date: meta.date || ocrMeta.date,
-              category: meta.category || ocrMeta.category,
-              note: meta.note || ocrMeta.note,
-              isOfficialInvoice: Boolean(meta.isOfficialInvoice || ocrMeta.isOfficialInvoice)
-            };
-          }
-        }
-
-        return { previewUrl, meta };
-      } catch (_) {
-        return { previewUrl: '', meta: fallback };
-      }
-    }
-
-    async function parseImageInvoiceOffline(file, ocrCanvas) {
-      if (!ocrCanvas) {
-        return extractInvoiceFieldsFromLines([], '', file.name, null, true);
-      }
-      const qrHint = await scanInvoiceQrFromCanvas(ocrCanvas);
-      const ocrLines = await runOfflineOcrOnCanvas(ocrCanvas);
-      return extractInvoiceFieldsFromLines(ocrLines, ocrLines.join('\n'), file.name, qrHint, true);
-    }
-
-    // --- 发票 PDF / 照片选择与全平台离线自动识别导入 ---
-    function showStickyToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add('show');
-      clearTimeout(toastTimer);
-    }
-
-    async function handleSelectedFiles(fileList) {
-      const files = Array.from(fileList || []);
+    // --- 发票 PDF / 照片选择与离线导入 ---
+    $('attachInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
       if (!files.length) return;
 
-      showStickyToast('正在离线识别票据金额…');
-      await new Promise((r) => setTimeout(r, 30));
-
-      const parsedItems = [];
-      let sawOfd = false;
-
       for (const file of files) {
-        const kind = await detectFileKind(file);
-        if (kind === 'ofd') {
-          sawOfd = true;
-          continue;
+        if (draftAttachments.length >= 6) {
+          showToast('单笔最多附加 6 份凭证');
+          break;
         }
-        if (kind === 'pdf') {
-          if (file.size > 20 * 1024 * 1024) {
-            showToast('单个 PDF 请小于 20MB');
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+        if (isPdf) {
+          if (file.size > 15 * 1024 * 1024) {
+            showToast('单个 PDF 请小于 15MB');
             continue;
           }
           const dataUrl = await readFileAsDataURL(file);
-          const { previewUrl, meta } = await parsePdfInvoiceOffline(file);
-          let safeName = String(file.name || '电子发票.pdf').trim();
-          if (!/\.pdf$/i.test(safeName)) safeName += '.pdf';
-          parsedItems.push({ att: { name: safeName, type: 'pdf', dataUrl, previewUrl }, meta });
-        } else if (kind === 'image') {
-          showStickyToast('正在离线识别照片金额…');
-          const { compressedUrl, ocrCanvas } = await loadImageAndCompress(file);
-          if (compressedUrl) {
-            const meta = await parseImageInvoiceOffline(file, ocrCanvas);
-            let safeName = String(file.name || '发票照片.jpg').trim();
-            if (!/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(safeName)) safeName += '.jpg';
-            parsedItems.push({
-              att: { name: safeName, type: 'image', dataUrl: compressedUrl, previewUrl: compressedUrl },
-              meta
-            });
+          const previewUrl = await tryRenderPdfPreview(dataUrl);
+          draftAttachments.push({ name: file.name, type: 'pdf', dataUrl, previewUrl });
+
+          const guessed = guessInvoiceMetaFromFilename(file.name);
+          if (!amountInput.value && guessed.amount) {
+            amountInput.value = guessed.amount;
+            refreshSaveBtnText();
+          }
+          if (guessed.date) {
+            dateInput.value = guessed.date;
+            syncDatePills();
+          }
+        } else if (file.type.startsWith('image/')) {
+          const compressed = await compressImageFile(file);
+          if (compressed) {
+            draftAttachments.push({ name: file.name || '发票照片.jpg', type: 'image', dataUrl: compressed, previewUrl: compressed });
           }
         }
       }
-
-      if (!parsedItems.length) {
-        if (sawOfd) showToast('暂不支持 OFD 原件，请截图或转 PDF 后导入');
-        else showToast('未能识别该文件格式，请选择 PDF 或图片');
-        return;
-      }
-
-      // 多张独立发票（支持多份 PDF 或多张发票照片）一键批量建账
-      const validWithAmt = parsedItems.filter((it) => it.meta && it.meta.amount > 0);
-      if (!editingId && !draftAttachments.length && validWithAmt.length >= 2) {
-        toastEl.classList.remove('show');
-        const sumBatch = validWithAmt.reduce((s, it) => s + it.meta.amount, 0);
-        const doBatch = window.confirm(
-          `已自动识别出 ${validWithAmt.length} 张票据（合计 ¥${fmtMoney(sumBatch)}）。\n\n` +
-          `• 点「确定」：直接批量生成 ${validWithAmt.length} 笔独立报销记录\n` +
-          `• 点「取消」：合并作为当前同一笔报销的多个附件`
-        );
-        if (doBatch) {
-          const curProj = projectSelect.value || projects[0];
-          const curCat = categorySelect.value || categories[0];
-          const todayStr = getOffsetDateStr(0);
-          for (const it of validWithAmt) {
-            const m = it.meta || {};
-            const cat = (m.category && categories.includes(m.category)) ? m.category : curCat;
-            records.push({
-              id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-              date: m.date || todayStr,
-              amount: Math.round(m.amount * 100) / 100,
-              category: cat,
-              project: curProj,
-              status: 'pending',
-              note: m.note || '',
-              attachments: [it.att],
-              createdAt: Date.now()
-            });
-          }
-          await saveRecords(records);
-          renderAll();
-          showToast(`已批量生成 ${validWithAmt.length} 笔报销（¥${fmtMoney(sumBatch)}）`);
-          return;
-        }
-      }
-
-      // 单笔报销模式：添加附件并智能回填识别到的金额、日期、分类与备注
-      let bestMeta = null;
-      for (const it of parsedItems) {
-        if (draftAttachments.length < 6) draftAttachments.push(it.att);
-        if (it.meta && it.meta.amount > 0) {
-          if (!bestMeta || (it.meta.isOfficialInvoice && !bestMeta.isOfficialInvoice)) {
-            bestMeta = it.meta;
-          }
-        } else if (!bestMeta && it.meta && (it.meta.date || it.meta.category)) {
-          bestMeta = it.meta;
-        }
-      }
-
       renderDraftAttachments();
-
-      if (bestMeta) {
-        if (bestMeta.amount > 0) {
-          amountInput.value = Math.round(bestMeta.amount * 100) / 100;
-          refreshSaveBtnText();
-        }
-        if (bestMeta.date) {
-          dateInput.value = bestMeta.date;
-          syncDatePills();
-          const [y, m] = bestMeta.date.split('-').map(Number);
-          if (y && m && !showAllUnpaidMode) { viewYear = y; viewMonth = m; renderAll(); }
-        }
-        if (bestMeta.category && categories.includes(bestMeta.category)) {
-          categorySelect.value = bestMeta.category;
-        }
-        if (bestMeta.note && !noteInput.value.trim()) {
-          noteInput.value = bestMeta.note;
-        }
-      }
-
-      if (bestMeta && bestMeta.amount > 0) {
-        showToast(`已自动识别金额：¥${fmtMoney(bestMeta.amount)}`);
-      } else {
-        showToast('已添加凭证（未清晰识别到金额，请手填）');
-      }
-    }
-
-    ['attachPdfInput', 'attachImgInput'].forEach((inputId) => {
-      const el = $(inputId);
-      if (!el) return;
-      el.addEventListener('change', async (e) => {
-        const picked = Array.from(e.target.files || []);
-        e.target.value = '';
-        await handleSelectedFiles(picked);
-      });
+      showToast(`已导入 ${files.length} 份凭证`);
     });
 
     attachPreviewList.addEventListener('click', (e) => {
@@ -2294,7 +1427,7 @@
     let pdfYear = viewYear;
     let pdfMonth = viewMonth;
     let pdfStFilter = 'all';
-    let pdfImgMode = 'inline'; // 'inline' | 'newpage' | 'none'
+    let pdfIncludeImages = true;
 
     function getPdfRecords() {
       const ymPrefix = pdfYear + '-' + pad2(pdfMonth);
@@ -2310,7 +1443,7 @@
       let totalAmt = 0;
       let totalAttCount = 0;
       const catSums = new Map();
-      const rawAttItems = [];
+      const attCards = [];
 
       const rowsHtml = list.length
         ? list.map((r, idx) => {
@@ -2324,7 +1457,11 @@
             atts.forEach((att, aIdx) => {
               const label = `[单据 #${idx + 1}${atts.length > 1 ? '-' + (aIdx + 1) : ''}] ${r.date} · ${cat} · ¥${fmtMoney(amt)}${r.note ? ' · ' + r.note : ''} (${att.name})`;
               const imgSrc = att.previewUrl || (att.type === 'image' ? att.dataUrl : '');
-              rawAttItems.push({ label, imgSrc, name: att.name });
+              if (imgSrc) {
+                attCards.push(`<div class="exp-att-card"><div class="exp-att-cap">${escapeHtml(label)}</div><img src="${imgSrc}" alt="" /></div>`);
+              } else {
+                attCards.push(`<div class="exp-att-card"><div class="exp-att-cap">${escapeHtml(label)}</div><div style="padding:12px;font-size:12px;color:#555">电子发票 PDF 原件：${escapeHtml(att.name)}（可通过「批量导出当月发票原件」随表提交）</div></div>`);
+              }
             });
 
             const stLabel = (STATUS_MAP[r.status] || STATUS_MAP.pending).label;
@@ -2342,37 +1479,12 @@
           }).join('')
         : `<tr><td colspan="8" class="exp-td" style="text-align:center;padding:20px;color:#777">该筛选条件下暂无报销记录</td></tr>`;
 
-      // 智能计算每张发票凭证的分页位置，杜绝 iOS/Android 打印时将单张发票劈成两半
-      // A4 竖版扣除系统页眉页脚后净高约 245mm；单张凭证卡最大高约 110mm（纯凭证页每页稳放 2 张）
-      // 首页表格+签字栏约占 70mm + 明细行数*10.5mm：
-      // - 明细 <= 5 行：首页下方可完整容纳第 1 张凭证，从第 2 张起换页，此后每 2 张换一页
-      // - 明细 > 5 行（或选了「凭证另起页」）：凭证清单整体从新页开始，每 2 张换一页
-      const forceSectionNewPage = pdfImgMode === 'newpage' || (pdfImgMode === 'inline' && list.length > 5);
-      const firstPageCap = forceSectionNewPage ? 0 : 1;
-
-      const attParts = [];
-      rawAttItems.forEach((item, i) => {
-        const needBreak = forceSectionNewPage
-          ? (i > 0 && (i % 2 === 0))
-          : (i >= firstPageCap && ((i - firstPageCap) % 2 === 0));
-        if (needBreak) {
-          attParts.push('<div class="exp-page-break"></div>');
-        }
-        if (item.imgSrc) {
-          attParts.push(`<div class="exp-att-card"><div class="exp-att-cap">${escapeHtml(item.label)}</div><img src="${item.imgSrc}" alt="" /></div>`);
-        } else {
-          attParts.push(`<div class="exp-att-card"><div class="exp-att-cap">${escapeHtml(item.label)}</div><div style="padding:12px;font-size:12px;color:#555">电子发票 PDF 原件：${escapeHtml(item.name)}（可通过「批量导出当月发票原件」随表提交）</div></div>`);
-        }
-      });
-
       const catSummaryStr = Array.from(catSums.entries())
         .map(([k, v]) => `${escapeHtml(k)}：¥${fmtMoney(v)}`)
         .join('　|　') || '暂无';
 
-      const leadBreakHtml = forceSectionNewPage ? '<div class="exp-page-break"></div>' : '';
-      const secCls = forceSectionNewPage ? 'exp-att-section no-top-border' : 'exp-att-section';
-      const attSectionHtml = (pdfImgMode !== 'none' && rawAttItems.length)
-        ? `${leadBreakHtml}<div class="${secCls}"><h3 class="exp-att-heading">附：发票与费用凭证清单（共 ${rawAttItems.length} 份）</h3><div class="exp-att-grid">${attParts.join('')}</div></div>`
+      const attSectionHtml = (pdfIncludeImages && attCards.length)
+        ? `<div class="exp-att-section"><h3 class="exp-att-heading">附：发票与费用凭证清单（共 ${attCards.length} 份）</h3><div class="exp-att-grid">${attCards.join('')}</div></div>`
         : '';
 
       const scopeTitle = pdfStFilter === 'pending' ? '（待报销）' : (pdfStFilter === 'submitted' ? '（已提交）' : '');
@@ -2436,11 +1548,14 @@
       document.querySelectorAll('#pdfStatusSeg button').forEach((b) => b.classList.toggle('active', b === btn));
       renderPdfReport();
     });
-    $('pdfImgModeSeg').addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-imgmode]');
-      if (!btn) return;
-      pdfImgMode = btn.dataset.imgmode;
-      document.querySelectorAll('#pdfImgModeSeg button').forEach((b) => b.classList.toggle('active', b === btn));
+    $('pdfWithImgBtn').addEventListener('click', () => {
+      pdfIncludeImages = true;
+      $('pdfWithImgBtn').classList.add('active'); $('pdfNoImgBtn').classList.remove('active');
+      renderPdfReport();
+    });
+    $('pdfNoImgBtn').addEventListener('click', () => {
+      pdfIncludeImages = false;
+      $('pdfNoImgBtn').classList.add('active'); $('pdfWithImgBtn').classList.remove('active');
       renderPdfReport();
     });
     $('printPdfBtn').addEventListener('click', () => {
@@ -2469,7 +1584,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
-    $('exportInvoicesBtn').addEventListener('click', async () => {
+    $('exportInvoicesBtn').addEventListener('click', () => {
       const scoped = getScopedRecords().sort((a, b) => a.date.localeCompare(b.date));
       const filesToDl = [];
       scoped.forEach((r, idx) => {
@@ -2478,39 +1593,21 @@
             const ext = att.type === 'pdf' ? '.pdf' : '.jpg';
             const cleanCat = String(r.category || '费用').replace(/[\\/:*?"<>|]/g, '');
             const fname = `${pad2(idx + 1)}${(r.attachments.length > 1) ? '-' + (aIdx + 1) : ''}_${r.date}_${cleanCat}_${r.amount}元${ext}`;
-            filesToDl.push({ fname, dataUrl: att.dataUrl, isPdf: att.type === 'pdf' });
+            filesToDl.push({ fname, dataUrl: att.dataUrl });
           }
         });
       });
       backupModal.classList.remove('open');
       if (!filesToDl.length) return showToast('当前列表没有已附加的发票原件');
-
-      // 手机端优先打包调起系统原生分享（一键存到手机文件或发微信，不跳转白屏）
-      if (navigator.share && navigator.canShare && typeof File === 'function') {
-        try {
-          const shareFiles = filesToDl.map((it) => {
-            const { arr, mime } = parseDataUrlBytes(it.dataUrl, it.isPdf ? 'application/pdf' : 'image/jpeg');
-            return new File([arr], it.fname, { type: mime });
-          });
-          if (navigator.canShare({ files: shareFiles })) {
-            await navigator.share({ files: shareFiles, title: '发票原件导出' });
-            return;
-          }
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-
       filesToDl.forEach((item, i) => {
         setTimeout(() => {
           const url = dataUrlToBlobUrl(item.dataUrl);
           const a = document.createElement('a');
           a.href = url; a.download = item.fname;
-          a.target = '_blank'; a.rel = 'noopener';
           document.body.appendChild(a);
           a.click(); a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 60000);
-        }, i * 320);
+          setTimeout(() => URL.revokeObjectURL(url), 3000);
+        }, i * 280);
       });
       showToast(`正在按序号导出 ${filesToDl.length} 份发票原件`);
     });
@@ -2678,13 +1775,6 @@
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
-
-      // 首屏渲染完成后空闲时静默预热 PDF 解析脚本，不占首屏丝毫时间
-      setTimeout(() => {
-        if (navigator.onLine !== false) {
-          ensurePdfJs().catch(() => {});
-        }
-      }, 2800);
     }
 
     init();
